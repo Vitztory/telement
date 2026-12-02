@@ -9,9 +9,13 @@ import { ArrowIcon, Badge, Card, Meter, SectionTitle, buttonClass, cx } from "@/
 import { LevelBadge, toneOf, useLabels } from "@/components/shared/labels";
 import { useAnalysis } from "@/state/userStore";
 import { DataPanel } from "./DataPanel";
+import { RegionSwitch } from "@/components/region/RegionSwitch";
+import { RegionalOverviewSection } from "@/components/region/RegionalSections";
+import { useRegion } from "@/state/useRegion";
 
 const CONTEXT_FIELDS: { field: ContextField; questionId: string }[] = [
   { field: "stage", questionId: "contextStage" },
+  { field: "location", questionId: "contextLocation" },
   { field: "timePerWeek", questionId: "contextTime" },
   { field: "budget", questionId: "contextBudget" },
   { field: "learningFormat", questionId: "contextFormat" },
@@ -25,6 +29,8 @@ export function ProfileView() {
   const tdq = useTranslations("dimensions.quadrants");
   const tcoach = useTranslations("coaching");
   const L = useLabels();
+  const tRegion = useTranslations("Region");
+  const { layer } = useRegion();
 
   if (!state || !analysis) return <p className="text-center text-ink-soft">{tc("loading")}</p>;
 
@@ -138,6 +144,16 @@ export function ProfileView() {
             </dl>
           )}
         </QuadrantCard>
+      </section>
+
+      {/* Optional regional context (Global / Israel) */}
+      <section className="space-y-4 rounded-2xl border border-opportunity/30 p-5 sm:p-6">
+        <RegionSwitch />
+        {layer.frameworks.length === 0 ? (
+          <p className="text-sm text-ink-soft">{tRegion("globalHint")}</p>
+        ) : (
+          <RegionalOverviewSection layer={layer} ctx={profile.context} />
+        )}
       </section>
 
       {/* Worth testing */}

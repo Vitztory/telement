@@ -1,17 +1,21 @@
-import type { Region } from "./types";
-
-export type { Region, RegionalClusterExtras } from "./types";
+import type { RegionalLayer } from "@/domain";
+import { GLOBAL_REGION_ID } from "@/domain";
+import { ISRAEL } from "./il";
 
 /**
- * Region registry. "global" adds nothing — the core content is already global.
+ * Region registry. "global" adds nothing: the core content is already global.
  *
- * To add a region (e.g. Israel):
- *   1. create `regions/il.ts` exporting a Region with per-cluster extras,
- *   2. add its text to messages/<locale>/regions.json under "il",
- *   3. register it below.
+ * To add another region:
+ *   1. create `regions/<id>.ts` exporting a RegionalLayer,
+ *   2. add its text to messages/<locale>/regions.json under "<id>",
+ *   3. register it below (and add a label under Region.names in ui.json).
  */
-export const REGIONS: Region[] = [{ id: "global", locales: ["en", "he"], clusters: {} }];
+export const GLOBAL: RegionalLayer = { id: GLOBAL_REGION_ID, tracks: [], funding: [], frameworks: [], steps: [] };
 
-export function getRegion(id: string | undefined): Region {
-  return REGIONS.find((r) => r.id === id) ?? REGIONS[0];
+export const REGIONS: RegionalLayer[] = [GLOBAL, ISRAEL];
+
+export const REGION_IDS = REGIONS.map((r) => r.id);
+
+export function getRegion(id: string | undefined): RegionalLayer {
+  return REGIONS.find((r) => r.id === id) ?? GLOBAL;
 }

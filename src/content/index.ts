@@ -8,7 +8,7 @@ export { APTITUDES, PASSIONS, ATTITUDES, DIMENSIONS } from "./dimensions";
 export { QUESTIONS, CHAPTERS } from "./questions";
 export { CLUSTERS } from "./pathways";
 export { EXPERIMENTS } from "./experiments";
-export { REGIONS, getRegion } from "./regions";
+export { REGIONS, REGION_IDS, getRegion, GLOBAL } from "./regions";
 
 /** The full content bundle passed into the domain engine. */
 export const CONTENT: ContentBundle = {

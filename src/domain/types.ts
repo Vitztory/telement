@@ -57,8 +57,12 @@ export interface Signal {
 // Opportunity / context (not scored — used to tailor suggestions)
 // ---------------------------------------------------------------------------
 
+export type LifeStage = "school" | "gapOrService" | "studying" | "working";
+
 export interface UserContext {
-  stage?: "school" | "gapOrService" | "studying" | "working";
+  stage?: LifeStage;
+  /** Where the person plans to study or work. Used only to pick a regional layer. */
+  location?: "israel" | "elsewhere" | "undecided";
   timePerWeek?: "low" | "medium" | "high";
   budget?: "free" | "small" | "flexible";
   learningFormat?: "online" | "inPerson" | "mixed";
@@ -298,6 +302,93 @@ export interface UserState {
   answers: AnswerMap;
   experiments: ExperimentEntry[];
   checkIns: CheckIn[];
-  /** Optional regional layer (e.g. "global", later "il"). */
+  /**
+   * Regional layer the person chose manually with the Global / Israel switch.
+   * Undefined = not chosen; see `resolveRegionId` for the fallback order.
+   */
   regionId?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Regional layer (optional local context; never affects Element scoring)
+// ---------------------------------------------------------------------------
+
+export type CostTier = "free" | "low" | "subsidized" | "tuition";
+export type DeliveryFormat = "online" | "inPerson" | "either";
+
+/**
+ * Informational audience tags. We never ask about identity and never filter
+ * on these; they only help people spot routes designed with them in mind.
+ */
+export type RegionalAudience = "arabSociety" | "haredi" | "noMilitaryService" | "newImmigrants" | "periphery";
+
+interface RegionalItemBase {
+  id: string;
+  /** Life stages this suits. Empty/omitted = any stage. */
+  stages?: LifeStage[];
+  audiences?: RegionalAudience[];
+  /** Official website (domain only) to verify details. */
+  officialSite?: string;
+  /** Always true for now: details & eligibility change and must be checked. */
+  needsVerification: true;
+}
+
+export type TrackKind =
+  | "university"
+  | "academicCollege"
+  | "openUniversity"
+  | "practicalEngineering"
+  | "vocationalTraining"
+  | "bootcamp"
+  | "preAcademic"
+  | "teacherCollege"
+  | "artsAcademy"
+  | "healthTraining"
+  | "serviceTrack";
+
+export type EntryRequirement = "psychometric" | "bagrut" | "portfolio" | "varies" | "none";
+
+/** A way to study or train locally. */
+export interface RegionalTrack extends RegionalItemBase {
+  kind: TrackKind;
+  clusterIds: string[];
+  cost: CostTier;
+  format: DeliveryFormat;
+  entry: EntryRequirement;
+}
+
+export type FundingCategory = "national" | "institutional" | "impact" | "postService";
+export type FundingBasis = "need" | "merit" | "community" | "service" | "identity";
+
+/** A funding avenue described as a category — never amounts or deadlines. */
+export interface FundingAvenue extends RegionalItemBase {
+  category: FundingCategory;
+  basis: FundingBasis[];
+  /** Pathways it is especially relevant to; "all" = any pathway. */
+  clusterIds: string[] | "all";
+}
+
+export type FrameworkKind = "gapYear" | "service" | "guidance" | "admissions";
+
+/** Transition frameworks around school, service and early adulthood (not tied to a pathway). */
+export interface TransitionFramework extends RegionalItemBase {
+  kind: FrameworkKind;
+}
+
+/** A local low-commitment first step or micro-experiment idea. */
+export interface RegionalStep extends RegionalItemBase {
+  type: NextStep["type"];
+  cost: "free" | "low";
+  format: DeliveryFormat;
+  clusterIds: string[];
+}
+
+export interface RegionalLayer {
+  id: string;
+  /** ISO date (month precision) the content was last reviewed. */
+  lastReviewed?: string;
+  tracks: RegionalTrack[];
+  funding: FundingAvenue[];
+  frameworks: TransitionFramework[];
+  steps: RegionalStep[];
 }

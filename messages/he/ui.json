@@ -137,7 +137,8 @@
       "stage": "כרגע",
       "timePerWeek": "זמן בשבוע",
       "budget": "תקציב",
-      "learningFormat": "פורמט מועדף"
+      "learningFormat": "פורמט מועדף",
+      "location": "מתכננים ללמוד או לעבוד"
     },
     "mindsetTitle": "מילה עדינה על גישה",
     "toPathways": "לגלות כיוונים",
@@ -232,5 +233,66 @@
     "summaryPathways": "כיוונים לחקור",
     "summaryAdjacent": "הצטלבויות מפתיעות",
     "summaryExperiments": "התנסויות"
+  },
+  "Region": {
+    "label": "להציג אפשרויות עבור",
+    "names": {
+      "global": "כללי",
+      "il": "ישראל"
+    },
+    "globalHint": "מוצגות כרגע אפשרויות כלליות. אפשר לעבור לישראל כדי לראות מסלולי לימוד, מימון וצעדים ראשונים מקומיים.",
+    "sectionTitle": "בישראל",
+    "sectionIntro": "מסלולים ותמיכה מקומיים שמתחברים לכיוון הזה. הכול אופציונלי, ויש יותר מדרך אחת להיכנס.",
+    "tracksTitle": "דרכים ללמוד או להתמקצע",
+    "fundingTitle": "אפשרויות מימון",
+    "stepsTitle": "צעדים ראשונים מקומיים",
+    "overviewTitle": "בישראל: אפשרויות לשלב שבו החיים נמצאים עכשיו",
+    "overviewIntro": "מסגרות, הכוונה ומימון שעשויים להתאים לשלב הנוכחי. אף אחד מהם הוא לא הדרך ה\"רגילה\" היחידה.",
+    "frameworksTitle": "מסגרות והכוונה",
+    "generalFundingTitle": "מימון שמתאים לכל כיוון",
+    "verifyNote": "הפרטים ותנאי הזכאות משתנים. כדאי לבדוק במקורות הרשמיים לפני שמחליטים.",
+    "officialSite": "לבדיקת הפרטים: {site}",
+    "examples": "לדוגמה",
+    "forYourStage": "מתאים לשלב שלך",
+    "lastReviewed": "התוכן נבדק לאחרונה: {date}",
+    "kind": {
+      "university": "אוניברסיטה",
+      "academicCollege": "מכללה אקדמית",
+      "openUniversity": "האוניברסיטה הפתוחה",
+      "practicalEngineering": "הנדסאים",
+      "vocationalTraining": "הכשרה מקצועית",
+      "bootcamp": "בוטקאמפ",
+      "preAcademic": "מכינה",
+      "teacherCollege": "מכללה לחינוך",
+      "artsAcademy": "אקדמיה לאמנויות",
+      "healthTraining": "מקצועות הבריאות",
+      "serviceTrack": "שירות"
+    },
+    "entry": {
+      "psychometric": "בדרך כלל בגרות ופסיכומטרי",
+      "bagrut": "בדרך כלל בגרות",
+      "portfolio": "תיק עבודות / אודישן",
+      "varies": "תנאי הקבלה משתנים",
+      "none": "בלי תנאי קבלה"
+    },
+    "cost": {
+      "free": "חינם",
+      "low": "עלות נמוכה",
+      "subsidized": "לרוב מסובסד",
+      "tuition": "שכר לימוד (יש סיוע)"
+    },
+    "audience": {
+      "arabSociety": "החברה הערבית",
+      "haredi": "החברה החרדית",
+      "noMilitaryService": "לא דורש שירות צבאי",
+      "newImmigrants": "עולים חדשים",
+      "periphery": "פריפריה"
+    },
+    "fundingCategory": {
+      "national": "תוכנית ארצית",
+      "institutional": "מוסדי",
+      "impact": "חברתי / אימפקט",
+      "postService": "אחרי שירות"
+    }
   }
 }

@@ -1,1 +1,153 @@
-{ "global": {} }
+{
+  "global": {},
+  "il": {
+    "tracks": {
+      "researchUniversity": {
+        "name": "Research universities",
+        "description": "Broad academic degrees with strong research. Admission usually combines Bagrut grades and a psychometric score, and some programs offer other routes in. Public tuition is set nationally.",
+        "examples": "Hebrew University, Tel Aviv University, Technion, Ben-Gurion University, University of Haifa, Bar-Ilan University, Ariel University"
+      },
+      "academicCollege": {
+        "name": "Academic colleges",
+        "description": "Public and private colleges across the country, often more applied, with smaller classes and sometimes more flexible admission. Many are in the north and south.",
+        "examples": "Sapir, Tel-Hai, Kinneret, Ruppin, Yezreel Valley, Hadassah Academic College, Afeka"
+      },
+      "openUniversity": {
+        "name": "The Open University",
+        "description": "No admission requirements for a bachelor's degree. You study course by course, online and at study centers around the country, so you can start before or during service, or alongside work.",
+        "examples": "Single courses, full BA programs, and courses that can later count toward a degree elsewhere"
+      },
+      "preAcademic": {
+        "name": "Pre-academic preparatory programs (mechinot kdam-akademiyot)",
+        "description": "Programs of a few months to a year, at universities and colleges, to complete or improve your Bagrut and get ready for academic study. Costs are often covered for eligible discharged soldiers and national-service graduates, and other groups may qualify too.",
+        "examples": "Preparatory programs run by most universities and many colleges"
+      },
+      "arabStudentPrep": {
+        "name": "Preparatory and first-year support for Arab students",
+        "description": "Programs that help Arab students start and thrive in higher education: academic Hebrew and English, study skills, mentoring and guidance, often in Arabic.",
+        "examples": "Pre-academic programs, first-year mentoring and academic Hebrew courses at universities and colleges"
+      },
+      "harediAcademic": {
+        "name": "Academic programs for the Haredi community",
+        "description": "Degrees and preparatory years designed for Haredi students, with separate classes for men and women, adapted schedules and support for those starting without a full Bagrut.",
+        "examples": "Jerusalem College of Technology (Lev Academic Center) and Haredi campuses run by several colleges"
+      },
+      "practicalEngineering": {
+        "name": "Practical engineering diplomas (handesaim)",
+        "description": "Two-year applied programs in fields like electronics, mechanics, software, architecture and interior design, supervised by MAHAT (the national institute for technological training). Some graduates later continue to a degree.",
+        "examples": "Technological colleges across the country, some with evening tracks"
+      },
+      "vocationalTraining": {
+        "name": "Government-recognized vocational training",
+        "description": "Practical courses with a recognized certificate, such as electrician, technician, caregiving, cooking or graphic design. They are often subsidized for eligible participants, and no prior degree is needed.",
+        "examples": "Courses recognized by the Ministry of Labor, in many cities and in Arabic- and Haredi-oriented settings"
+      },
+      "techBootcamp": {
+        "name": "Tech bootcamps and training programs",
+        "description": "Intensive programs of a few months in coding, data or UX. Some are free or subsidized and focus on groups under-represented in tech. Quality varies, so ask graduates and check what they ended up doing.",
+        "examples": "Programs run by nonprofits, companies and colleges, including ones aimed at Arab, Haredi and periphery communities"
+      },
+      "teacherCollege": {
+        "name": "Academic colleges of education",
+        "description": "B.Ed degrees combined with a teaching certificate, with lots of hands-on classroom practice. There are colleges serving every community.",
+        "examples": "Colleges of education nationwide, including Al-Qasemi and Sakhnin colleges and Haredi colleges of education"
+      },
+      "artsAcademy": {
+        "name": "Art, design, film and music academies",
+        "description": "Studio-based studies where admission usually depends on a portfolio or audition and an interview, rather than only grades.",
+        "examples": "Bezalel, Shenkar, Sam Spiegel Film School, Jerusalem Academy of Music and Dance"
+      },
+      "healthProfessions": {
+        "name": "Health professions training",
+        "description": "Nursing, paramedic, physiotherapy, occupational therapy, speech therapy and more. These are licensed professions under the Ministry of Health, with academic and some non-degree routes.",
+        "examples": "Nursing schools and university and college health faculties"
+      },
+      "serviceRoles": {
+        "name": "Service roles as a real-world test",
+        "description": "Military service and national-civic service both include roles connected to these fields, such as tech, medicine, education, welfare and the environment. Neither is the only route. National-civic service is open to many young people who don't enlist.",
+        "examples": "Tech and medical roles, education roles, and national-civic service placements in schools, hospitals and community organizations"
+      }
+    },
+    "funding": {
+      "dischargedSoldiersFund": {
+        "name": "Discharged Soldiers Fund & personal deposit",
+        "description": "After military service, and for eligible national-civic service graduates, there is a personal deposit that can be used for studies and other purposes, plus possible study grants, especially for certain fields and areas."
+      },
+      "institutionalScholarships": {
+        "name": "Scholarships from your institution",
+        "description": "Most universities and colleges offer need- and merit-based scholarships and housing aid through their dean of students office. Ask early: it's often the fastest route."
+      },
+      "perach": {
+        "name": "Perach mentoring scholarship",
+        "description": "Mentor a child weekly during the academic year in exchange for a scholarship toward tuition. It's also a real test of whether you enjoy guiding others."
+      },
+      "communityScholarships": {
+        "name": "Social-involvement scholarships",
+        "description": "Many organizations, foundations and municipalities give scholarships in exchange for regular volunteering in the community."
+      },
+      "underrepresentedSupport": {
+        "name": "Support for under-represented groups",
+        "description": "National and institutional programs offer scholarships, mentoring and preparation for Arab, Haredi and Ethiopian-Israeli students, new immigrants and others. New immigrants can also check the Student Authority (Ministry of Aliyah and Integration)."
+      },
+      "atidim": {
+        "name": "Atidim and periphery excellence programs",
+        "description": "Programs that support young people from the periphery toward fields like engineering, science and medicine, with preparation, mentoring and financial support."
+      },
+      "vocationalSubsidy": {
+        "name": "Subsidized vocational training",
+        "description": "The Ministry of Labor subsidizes many recognized vocational courses for eligible job seekers. Eligibility depends on your situation."
+      }
+    },
+    "frameworks": {
+      "preMilitaryMechina": {
+        "name": "Pre-military preparatory programs (mechinot)",
+        "description": "A gap year before service, with learning, volunteering and leadership. There are secular, religious and mixed programs. A good space to explore who you are before big decisions."
+      },
+      "serviceYear": {
+        "name": "Service year (shnat sherut)",
+        "description": "A year of volunteering through youth movements and organizations, usually before enlisting. It's hands-on experience in education, community work and leadership."
+      },
+      "nationalCivicService": {
+        "name": "National-civic service (sherut leumi-ezrachi)",
+        "description": "One or two years serving in schools, hospitals, welfare, community and environmental organizations. An option for many young people who don't enlist, including Arab and Haredi young adults. Graduates may be eligible for benefits similar to discharged soldiers'."
+      },
+      "militaryService": {
+        "name": "If you're enlisting",
+        "description": "Service can be a real-world test of what energizes you. Ask about roles connected to your interests, and treat what you learn as data about your Element, not a final verdict."
+      },
+      "admissionsExams": {
+        "name": "Admission exams: psychometric, Amir/Amiram, Ya'el",
+        "description": "The psychometric entrance exam (offered in Hebrew, Arabic and other languages), Amir/Amiram for English level, and Ya'el for Hebrew proficiency for non-native speakers. Not every route requires them: the Open University and many preparatory programs don't."
+      },
+      "dischargedGuidance": {
+        "name": "Guidance for discharged soldiers and service graduates",
+        "description": "Free study and career guidance, plus information about the deposit and grants, for discharged soldiers and eligible national-civic service graduates."
+      },
+      "youngAdultCenters": {
+        "name": "Young adult centers (merkazei tze'irim)",
+        "description": "Municipal centers in many towns offering study and career guidance, workshops and sometimes scholarships, often free. A friendly place to start."
+      },
+      "employmentCenters": {
+        "name": "Employment & guidance centers (Rayan, Mafteach)",
+        "description": "Ministry of Labor centers offering career guidance, training referrals and job placement. Rayan centers serve Arab society, and Mafteach centers serve the Haredi community."
+      }
+    },
+    "steps": {
+      "openDay": "Go to an open day at a university or college (many are also online) and sit in on a trial lecture if they offer one",
+      "singleOpenUCourse": "Take a single Open University course as a low-risk trial. The credits can count later",
+      "youthCenterSession": "Book a guidance session at your local young adult center or guidance unit",
+      "techMeetup": "Go to a tech meetup or hackathon near you. Many are free and beginner-friendly",
+      "makerspace": "Visit a makerspace or fab lab. Many cities, libraries and campuses have one",
+      "mdaVolunteer": "Volunteer with Magen David Adom (youth volunteering starts in high school, and there are adult options too)",
+      "eranVolunteer": "Look into volunteering on an emotional-support line such as ERAN (it requires training and commitment)",
+      "youthMovementGuide": "Guide a group in a youth movement or community youth program",
+      "natureVolunteerIL": "Join a volunteer day with a nature or environmental organization, such as the Society for the Protection of Nature in Israel or a community garden",
+      "knessetCommittee": "Watch a Knesset committee discussion (broadcast online) on a topic you care about and summarize each side",
+      "entrepreneurshipCenter": "Go to an event at a student or municipal entrepreneurship center",
+      "localMedia": "Contribute to a local, community or student newspaper, radio station or podcast",
+      "scienceMuseum": "Visit or volunteer at a science museum such as the Bloomfield Science Museum or MadaTech",
+      "graduateShows": "Visit end-of-year graduate exhibitions at design, art and film schools",
+      "ngoVolunteerIL": "Find a weekly volunteering role with a social organization through a national volunteering platform"
+    }
+  }
+}

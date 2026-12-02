@@ -2,7 +2,7 @@ import type { Chapter, ChapterId, Question } from "@/domain";
 import { a, p, t } from "./helpers";
 
 /**
- * Diagnostic question bank (31 items in 5 chapters).
+ * Diagnostic question bank (32 items in 5 chapters).
  *
  * Each option carries small weighted signals (usually 1–3) toward Element
  * dimensions. Wording lives in messages/<locale>/questions.json under the
@@ -261,6 +261,17 @@ const mindset: Question[] = [
       { id: "gapOrService", value: "gapOrService" },
       { id: "studying", value: "studying" },
       { id: "working", value: "working" },
+    ],
+  },
+  {
+    id: "contextLocation",
+    chapter: "mindset",
+    kind: "context",
+    field: "location",
+    options: [
+      { id: "israel", value: "israel" },
+      { id: "elsewhere", value: "elsewhere" },
+      { id: "undecided", value: "undecided" },
     ],
   },
   {

@@ -216,6 +216,14 @@
       "working": "בעבודה או בתהליך של בירור"
     }
   },
+  "contextLocation": {
+    "prompt": "איפה מתכננים ללמוד או לעבוד?",
+    "options": {
+      "israel": "בישראל",
+      "elsewhere": "במקום אחר",
+      "undecided": "עוד לא יודעים"
+    }
+  },
   "contextTime": {
     "prompt": "כמה זמן אפשר להקדיש בשבוע להתנסויות חדשות?",
     "options": {

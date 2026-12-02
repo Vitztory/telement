@@ -11,7 +11,6 @@ export function createEmptyState(now = new Date()): UserState {
     answers: {},
     experiments: [],
     checkIns: [],
-    regionId: "global",
   };
 }
 
@@ -48,7 +47,7 @@ export function parseState(input: string | unknown): ParseResult {
       answers: data.answers as UserState["answers"],
       experiments: data.experiments as UserState["experiments"],
       checkIns: data.checkIns as UserState["checkIns"],
-      regionId: typeof data.regionId === "string" ? data.regionId : "global",
+      regionId: typeof data.regionId === "string" ? data.regionId : undefined,
     },
   };
 }

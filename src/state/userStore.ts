@@ -105,6 +105,10 @@ export const userActions = {
       ),
     }));
   },
+  /** Manual Global / Israel choice (overrides the location answer and language default). */
+  setRegion(regionId: string) {
+    update((s) => ({ ...s, regionId }));
+  },
   replaceState(next: UserState) {
     update(() => next);
   },

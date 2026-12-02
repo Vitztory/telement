@@ -9,6 +9,9 @@ import { ArrowIcon, Badge, Button, Card, SectionTitle, buttonClass, cx } from "@
 import { toneOf, useLabels } from "@/components/shared/labels";
 import { useAnalysis, userActions } from "@/state/userStore";
 import { ExperimentMeta } from "@/components/experiments/ExperimentMeta";
+import { RegionSwitch } from "@/components/region/RegionSwitch";
+import { RegionalPathwaySection } from "@/components/region/RegionalSections";
+import { useRegion } from "@/state/useRegion";
 
 const clusterById = new Map(CLUSTERS.map((c) => [c.id, c]));
 
@@ -16,6 +19,8 @@ export function PathwaysView() {
   const { state, analysis } = useAnalysis();
   const t = useTranslations("Pathways");
   const tc = useTranslations("Common");
+  const tRegion = useTranslations("Region");
+  const { layer } = useRegion();
 
   if (!state || !analysis) return <p className="text-center text-ink-soft">{tc("loading")}</p>;
 
@@ -37,6 +42,8 @@ export function PathwaysView() {
       <header>
         <h1 className="text-3xl font-bold">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-ink-soft">{t("subtitle")}</p>
+        <RegionSwitch className="mt-4" />
+        {layer.tracks.length === 0 && <p className="mt-2 text-sm text-ink-soft">{tRegion("globalHint")}</p>}
         {hasExperiments && (
           <Link href="/experiments" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand">
             {t("toExperiments")} <ArrowIcon />
@@ -82,6 +89,7 @@ function PathwayCard({
   const tp = useTranslations(`pathways.${match.clusterId}`);
   const te = useTranslations("experiments");
   const L = useLabels();
+  const { layer } = useRegion();
   const [open, setOpen] = useState(defaultOpen);
   const cluster = clusterById.get(match.clusterId)!;
   const fit = fitBand(match.fit);
@@ -153,6 +161,8 @@ function PathwayCard({
               ))}
             </ul>
           </div>
+
+          <RegionalPathwaySection clusterId={cluster.id} layer={layer} ctx={profile.context} />
 
           <div>
             <h4 className="mb-2 font-medium">{t("experimentsTitle")}</h4>

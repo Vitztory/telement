@@ -1,3 +1,4 @@
+import { opportunityFit as contextFit } from "../opportunity";
 import type {
   ElementProfile,
   ExperimentSuggestion,
@@ -12,22 +13,6 @@ import type {
  * the person's context (Opportunity) and to what we're still unsure about.
  * Context never *hides* options — it only re-orders them.
  */
-
-function contextFit(
-  item: { cost: "free" | "low"; format: "online" | "inPerson" | "either"; hoursPerWeek?: number },
-  ctx: UserContext,
-): number {
-  let s = 0;
-  if (ctx.budget === "free") s += item.cost === "free" ? 1 : -1;
-  if (ctx.learningFormat && ctx.learningFormat !== "mixed" && item.format !== "either") {
-    s += item.format === ctx.learningFormat ? 0.5 : -0.5;
-  }
-  if (item.hoursPerWeek !== undefined && ctx.timePerWeek) {
-    const limit = { low: 3, medium: 6, high: 99 }[ctx.timePerWeek];
-    s += item.hoursPerWeek <= limit ? 0.5 : -1;
-  }
-  return s;
-}
 
 export function suggestExperiments(
   cluster: PathwayCluster,

@@ -29,6 +29,16 @@ export { evidenceForAnswer, collectEvidence, collectContext, collectLimitingBeli
 export { detectPatterns, scoresIn, quadrantOf, PATTERN_RULES, type ProfilePatterns } from "./scoring/patterns";
 export { matchPathways, matchCluster, fitBand, MATCHING, type FitBand } from "./matching/match";
 export { suggestExperiments, orderNextSteps } from "./experiments/recommend";
+export { opportunityFit, stageFit } from "./opportunity";
+export {
+  resolveRegionId,
+  regionalContextFor,
+  regionalOverview,
+  matchesStage,
+  GLOBAL_REGION_ID,
+  type RegionalPathwayContext,
+  type RegionalOverview,
+} from "./regional";
 export { evidenceFromCheckIn, evidenceFromCheckIns, diffProfiles, type ProfileChange } from "./feedback/checkins";
 
 /** Everything the engine needs from the content layer. */

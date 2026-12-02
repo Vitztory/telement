@@ -31,11 +31,21 @@
       "physicalHealth": "Curing diseases and keeping bodies healthy"
     }
   },
-  "energyData": { "prompt": "Spending an afternoon finding patterns in a spreadsheet full of data" },
-  "energyPresent": { "prompt": "Presenting an idea you care about to a room full of people" },
-  "energyDesign": { "prompt": "Making something look and feel just right, like a room, a poster or an app screen" },
-  "energyCare": { "prompt": "Looking after someone who is unwell or going through a hard time" },
-  "energyTinker": { "prompt": "Taking something apart to see how it works, then putting it back together" },
+  "energyData": {
+    "prompt": "Spending an afternoon finding patterns in a spreadsheet full of data"
+  },
+  "energyPresent": {
+    "prompt": "Presenting an idea you care about to a room full of people"
+  },
+  "energyDesign": {
+    "prompt": "Making something look and feel just right, like a room, a poster or an app screen"
+  },
+  "energyCare": {
+    "prompt": "Looking after someone who is unwell or going through a hard time"
+  },
+  "energyTinker": {
+    "prompt": "Taking something apart to see how it works, then putting it back together"
+  },
   "groupProject": {
     "prompt": "Your group gets a big project with a vague brief. What do you naturally do first?",
     "options": {
@@ -109,23 +119,38 @@
   },
   "peopleVsThings": {
     "prompt": "Would you rather spend most of your day…",
-    "options": { "people": "Working closely with people", "things": "Working with ideas, data or things" }
+    "options": {
+      "people": "Working closely with people",
+      "things": "Working with ideas, data or things"
+    }
   },
   "stableVsExplore": {
     "prompt": "For the next few years, would you rather…",
-    "options": { "stable": "Follow a clear, steady path", "explore": "Try several different things and see" }
+    "options": {
+      "stable": "Follow a clear, steady path",
+      "explore": "Try several different things and see"
+    }
   },
   "impactVsCraft": {
     "prompt": "Which would feel more rewarding?",
-    "options": { "impact": "Making a visible difference in people's lives", "craft": "Mastering a craft and making excellent things" }
+    "options": {
+      "impact": "Making a visible difference in people's lives",
+      "craft": "Mastering a craft and making excellent things"
+    }
   },
   "leadVsExpert": {
     "prompt": "In a team, would you rather be…",
-    "options": { "lead": "The one leading and coordinating", "expert": "The go-to expert on something deep" }
+    "options": {
+      "lead": "The one leading and coordinating",
+      "expert": "The go-to expert on something deep"
+    }
   },
   "inventVsImprove": {
     "prompt": "Which excites you more?",
-    "options": { "invent": "Inventing something completely new", "improve": "Making something that exists work much better for people" }
+    "options": {
+      "invent": "Inventing something completely new",
+      "improve": "Making something that exists work much better for people"
+    }
   },
   "helpAsked": {
     "prompt": "What do friends or family usually come to you for?",
@@ -167,11 +192,21 @@
       "voice": "The voice who speaks for the group"
     }
   },
-  "beliefNotMyThing": { "prompt": "There are whole areas, like math, art or tech, where I'm \"just not that kind of person\"." },
-  "beliefOneShot": { "prompt": "If I don't choose the right path now, I'll waste years of my life." },
-  "beliefOthersExpect": { "prompt": "My choices should mostly match what my family or community expects." },
-  "beliefTryNew": { "prompt": "I'm happy to try new things, even if I might look a bit silly at first." },
-  "beliefKeepGoing": { "prompt": "When something gets hard, I usually keep going." },
+  "beliefNotMyThing": {
+    "prompt": "There are whole areas, like math, art or tech, where I'm \"just not that kind of person\"."
+  },
+  "beliefOneShot": {
+    "prompt": "If I don't choose the right path now, I'll waste years of my life."
+  },
+  "beliefOthersExpect": {
+    "prompt": "My choices should mostly match what my family or community expects."
+  },
+  "beliefTryNew": {
+    "prompt": "I'm happy to try new things, even if I might look a bit silly at first."
+  },
+  "beliefKeepGoing": {
+    "prompt": "When something gets hard, I usually keep going."
+  },
   "contextStage": {
     "prompt": "Where are you right now?",
     "options": {
@@ -181,16 +216,36 @@
       "working": "Working or figuring it out"
     }
   },
+  "contextLocation": {
+    "prompt": "Where are you planning to study or work?",
+    "options": {
+      "israel": "In Israel",
+      "elsewhere": "Somewhere else",
+      "undecided": "Not sure yet"
+    }
+  },
   "contextTime": {
     "prompt": "How much time could you give to trying new things each week?",
-    "options": { "low": "Up to 3 hours", "medium": "3–6 hours", "high": "More than 6 hours" }
+    "options": {
+      "low": "Up to 3 hours",
+      "medium": "3–6 hours",
+      "high": "More than 6 hours"
+    }
   },
   "contextBudget": {
     "prompt": "What budget do you have for courses or materials?",
-    "options": { "free": "Free only, please", "small": "A small amount", "flexible": "I have some flexibility" }
+    "options": {
+      "free": "Free only, please",
+      "small": "A small amount",
+      "flexible": "I have some flexibility"
+    }
   },
   "contextFormat": {
     "prompt": "How do you prefer to learn and try things?",
-    "options": { "online": "Online", "inPerson": "In person", "mixed": "A mix of both" }
+    "options": {
+      "online": "Online",
+      "inPerson": "In person",
+      "mixed": "A mix of both"
+    }
   }
 }

@@ -66,11 +66,26 @@
     "selected": "{count} selected",
     "noWrongAnswers": "There are no wrong answers. Go with what's true for you, not what sounds good.",
     "chapters": {
-      "flow": { "title": "Moments that light you up", "intro": "Let's start with times you felt energized, focused or curious, in school, hobbies or everyday life." },
-      "scenarios": { "title": "Everyday situations", "intro": "Some quick, real-life situations. Choose what you'd naturally do, not what you think you should do." },
-      "tradeoffs": { "title": "Would you rather…", "intro": "Both sides are good. Lean toward the one that feels more like you." },
-      "strengths": { "title": "Your strengths, through others' eyes", "intro": "Other people often notice our strengths before we do. Think about what people come to you for." },
-      "mindset": { "title": "Mindset & real life", "intro": "Finally, how you approach new things and what your life looks like right now. This helps us suggest steps that actually fit." }
+      "flow": {
+        "title": "Moments that light you up",
+        "intro": "Let's start with times you felt energized, focused or curious, in school, hobbies or everyday life."
+      },
+      "scenarios": {
+        "title": "Everyday situations",
+        "intro": "Some quick, real-life situations. Choose what you'd naturally do, not what you think you should do."
+      },
+      "tradeoffs": {
+        "title": "Would you rather…",
+        "intro": "Both sides are good. Lean toward the one that feels more like you."
+      },
+      "strengths": {
+        "title": "Your strengths, through others' eyes",
+        "intro": "Other people often notice our strengths before we do. Think about what people come to you for."
+      },
+      "mindset": {
+        "title": "Mindset & real life",
+        "intro": "Finally, how you approach new things and what your life looks like right now. This helps us suggest steps that actually fit."
+      }
     }
   },
   "Scales": {
@@ -122,7 +137,8 @@
       "stage": "Right now",
       "timePerWeek": "Time per week",
       "budget": "Budget",
-      "learningFormat": "Preferred format"
+      "learningFormat": "Preferred format",
+      "location": "Planning to study or work"
     },
     "mindsetTitle": "A gentle note on mindset",
     "toPathways": "Explore pathways",
@@ -146,7 +162,11 @@
     "studyExamples": "Ways to study",
     "roleExamples": "Example roles",
     "nextStepsTitle": "Low-commitment first steps",
-    "stepType": { "course": "Course", "project": "Project", "community": "Community" },
+    "stepType": {
+      "course": "Course",
+      "project": "Project",
+      "community": "Community"
+    },
     "experimentsTitle": "Micro-experiments (1–2 weeks)",
     "tryIt": "Try this",
     "added": "Added to my experiments",
@@ -213,5 +233,66 @@
     "summaryPathways": "Pathways to explore",
     "summaryAdjacent": "Unexpected intersections",
     "summaryExperiments": "Experiments"
+  },
+  "Region": {
+    "label": "Show options for",
+    "names": {
+      "global": "Global",
+      "il": "Israel"
+    },
+    "globalHint": "You're seeing global options. Switch to Israel for local study routes, funding and first steps.",
+    "sectionTitle": "In Israel",
+    "sectionIntro": "Local routes and support that connect to this path. Everything is optional, and there's more than one way in.",
+    "tracksTitle": "Ways to study or train",
+    "fundingTitle": "Funding avenues",
+    "stepsTitle": "Local first steps",
+    "overviewTitle": "In Israel: options for where you are now",
+    "overviewIntro": "Frameworks, guidance and funding that may fit your current stage. None of these is the one \"standard\" path.",
+    "frameworksTitle": "Frameworks & guidance",
+    "generalFundingTitle": "Funding for any path",
+    "verifyNote": "Details and eligibility change. Verify with official sources before deciding.",
+    "officialSite": "Check details: {site}",
+    "examples": "Examples",
+    "forYourStage": "Fits your stage",
+    "lastReviewed": "Content last reviewed: {date}",
+    "kind": {
+      "university": "University",
+      "academicCollege": "Academic college",
+      "openUniversity": "Open University",
+      "practicalEngineering": "Practical engineering",
+      "vocationalTraining": "Vocational training",
+      "bootcamp": "Bootcamp",
+      "preAcademic": "Preparatory program",
+      "teacherCollege": "College of education",
+      "artsAcademy": "Arts academy",
+      "healthTraining": "Health training",
+      "serviceTrack": "Service"
+    },
+    "entry": {
+      "psychometric": "Usually Bagrut + psychometric",
+      "bagrut": "Usually Bagrut",
+      "portfolio": "Portfolio / audition",
+      "varies": "Admission varies",
+      "none": "No admission requirements"
+    },
+    "cost": {
+      "free": "Free",
+      "low": "Low cost",
+      "subsidized": "Often subsidized",
+      "tuition": "Tuition (aid available)"
+    },
+    "audience": {
+      "arabSociety": "Arab society",
+      "haredi": "Haredi community",
+      "noMilitaryService": "No military service needed",
+      "newImmigrants": "New immigrants",
+      "periphery": "Periphery"
+    },
+    "fundingCategory": {
+      "national": "National program",
+      "institutional": "Institutional",
+      "impact": "Social / impact",
+      "postService": "After service"
+    }
   }
 }
