@@ -1,0 +1,210 @@
+{
+  "tinyApp": {
+    "title": "Build a tiny app in two weeks",
+    "summary": "Use a beginner tutorial or a no-code tool to build one small, working thing.",
+    "step1": "Pick a tiny idea, like a to-do list, a quiz about your hobby or a page for a friend's band.",
+    "step2": "Follow a beginner tutorial (HTML/JS, Python or a no-code tool) for about 30 minutes a day.",
+    "step3": "Share it with two people and fix one thing based on their reaction.",
+    "reflect": "Did getting stuck feel like a fun puzzle or like a wall?"
+  },
+  "automateTask": {
+    "title": "Automate one boring task",
+    "summary": "Make a computer do something repetitive for you.",
+    "step1": "Notice one repetitive thing you do, like sorting files, tracking expenses or sending reminders.",
+    "step2": "Automate it with a spreadsheet formula, a phone shortcut or a short script.",
+    "step3": "Use it for a week and write down what you'd improve.",
+    "reflect": "Did you enjoy figuring out the logic?"
+  },
+  "dataStory": {
+    "title": "Tell a story with data",
+    "summary": "Find one surprising insight in a public dataset about something you care about.",
+    "step1": "Find a free dataset (for example on Our World in Data or a government open-data site).",
+    "step2": "Make three simple charts in a spreadsheet.",
+    "step3": "Write one paragraph explaining the most surprising thing you found.",
+    "reflect": "Did you want to keep asking new questions of the data?"
+  },
+  "miniResearch": {
+    "title": "Run a mini research project",
+    "summary": "Ask a real question, collect answers from people and see what you learn.",
+    "step1": "Pick a question you're curious about, such as \"How much do people my age sleep?\"",
+    "step2": "Create a short survey and get 15 or more responses.",
+    "step3": "Analyze the results and share three findings.",
+    "reflect": "Which part did you enjoy most: the question, the collecting or the analysis?"
+  },
+  "makerChallenge": {
+    "title": "Maker challenge",
+    "summary": "Design and build a physical fix for a small everyday annoyance.",
+    "step1": "Find one small annoyance at home, like a messy cable, a wobbly table or a lost key.",
+    "step2": "Sketch two possible solutions, then build the simplest one.",
+    "step3": "Use it for a week and improve it once.",
+    "reflect": "How did it feel to hold something you designed and built?"
+  },
+  "repairSprint": {
+    "title": "Repair sprint",
+    "summary": "Fix three broken things, at home or at a repair café.",
+    "step1": "Collect three broken items (yours, family's or neighbors').",
+    "step2": "Use online guides or a local repair café to fix them.",
+    "step3": "Note what you learned about how each thing works.",
+    "reflect": "Did the fiddly work calm you or frustrate you?"
+  },
+  "healthShadow": {
+    "title": "Health professional conversations",
+    "summary": "Talk with people working in health and, if possible, shadow one for a few hours.",
+    "step1": "Reach out to two people in health roles (family friends, local clinic, LinkedIn).",
+    "step2": "Ask about their best day, their hardest day and what surprised them.",
+    "step3": "If possible, shadow one of them for a few hours.",
+    "reflect": "Could you imagine yourself in their shoes, on both the good and the hard days?"
+  },
+  "firstAid": {
+    "title": "Take a first-aid course",
+    "summary": "Learn practical lifesaving skills in a short course.",
+    "step1": "Find a local first-aid or CPR course (often run by ambulance services or the Red Cross/Red Crescent/Magen David Adom).",
+    "step2": "Take part fully, including the hands-on practice.",
+    "step3": "Teach one technique to a friend or family member afterwards.",
+    "reflect": "How did you feel during the hands-on practice? Calm, nervous, energized?"
+  },
+  "careVolunteer": {
+    "title": "Volunteer in a care setting",
+    "summary": "Spend two sessions helping people in care, such as older adults, patients or people with disabilities.",
+    "step1": "Contact a local elder-care home, hospital volunteer program or disability organization.",
+    "step2": "Do at least two volunteer sessions.",
+    "step3": "Write down one moment that moved you and one that was hard.",
+    "reflect": "Did spending time caring for others give you energy or take it away?"
+  },
+  "listeningPractice": {
+    "title": "The deep-listening week",
+    "summary": "Have five real conversations where your only goal is to understand.",
+    "step1": "Choose five people: friends, family or someone new.",
+    "step2": "In each conversation, ask open questions and reflect back what you hear. No advice.",
+    "step3": "After each one, note what you noticed about them and about yourself.",
+    "reflect": "Did people open up? Did you enjoy staying curious about them?"
+  },
+  "psychCourse": {
+    "title": "Psychology taster",
+    "summary": "Try the first two weeks of a free intro psychology course.",
+    "step1": "Sign up for a free intro psychology course (for example Yale's on Coursera).",
+    "step2": "Watch the lessons for two weeks and keep a short journal of ideas that surprised you.",
+    "step3": "Spot one idea from the course in your real life.",
+    "reflect": "Did you look forward to the next lesson?"
+  },
+  "teachSkill": {
+    "title": "Teach a skill",
+    "summary": "Teach someone something you can do, in three short sessions.",
+    "step1": "Choose a skill: a game, a recipe, a language basic, a software trick.",
+    "step2": "Plan three 20-minute sessions with a friend, sibling or neighbor.",
+    "step3": "At the end, ask them what helped them learn most.",
+    "reflect": "What felt better: knowing the skill, or watching them get it?"
+  },
+  "tutorVolunteer": {
+    "title": "Volunteer tutor",
+    "summary": "Help a younger student for two weeks.",
+    "step1": "Offer tutoring through a school, youth group or community center.",
+    "step2": "Meet a student two or three times.",
+    "step3": "Track one thing that improved for them.",
+    "reflect": "Did their progress feel like your win too?"
+  },
+  "redesignChallenge": {
+    "title": "Redesign challenge",
+    "summary": "Pick one everyday design and make it better.",
+    "step1": "Choose something clunky: a café menu, a school poster, a confusing app screen.",
+    "step2": "Sketch or design an improved version (paper, Canva or Figma).",
+    "step3": "Show the before and after to three people and ask what they notice.",
+    "reflect": "Did you lose track of time while tweaking details?"
+  },
+  "creativeSprint": {
+    "title": "14-day creative sprint",
+    "summary": "Make something small every day for two weeks.",
+    "step1": "Choose a medium: drawing, photos, short videos, music loops or poems.",
+    "step2": "Create for 20 minutes a day, and don't judge it.",
+    "step3": "On day 14, pick your three favorites and share one.",
+    "reflect": "Did creating daily feel like a gift or a chore by the end?"
+  },
+  "miniPodcast": {
+    "title": "Mini podcast or video series",
+    "summary": "Record three short episodes about one topic you care about.",
+    "step1": "Pick a topic and a format, like 5-minute audio episodes or 1-minute videos.",
+    "step2": "Plan, record and edit three episodes with just your phone.",
+    "step3": "Share with a few people and ask what stuck with them.",
+    "reflect": "Which part did you love: researching, speaking or editing?"
+  },
+  "writePublish": {
+    "title": "Write and publish",
+    "summary": "Write and publish three short pieces in two weeks.",
+    "step1": "Choose a theme, like opinions, reviews, short stories or explainers.",
+    "step2": "Write three pieces of 400–800 words.",
+    "step3": "Publish them on a blog, a newsletter or social media.",
+    "reflect": "Did you enjoy finding the right words, or did it drain you?"
+  },
+  "microBusiness": {
+    "title": "Micro-business",
+    "summary": "Sell one small product or service to five real people.",
+    "step1": "Pick something simple: baked goods, tutoring, design work, upcycled items.",
+    "step2": "Set a price, tell people and make five sales.",
+    "step3": "Calculate what you earned and what you learned about customers.",
+    "reflect": "Did the uncertainty excite you or stress you out?"
+  },
+  "founderInterviews": {
+    "title": "Talk to founders",
+    "summary": "Interview three people who started something: a business, project or nonprofit.",
+    "step1": "Find three people who started something (local shops count).",
+    "step2": "Ask what made them start, what went wrong and what they love.",
+    "step3": "Write down what they have in common.",
+    "reflect": "Did their stories make you want to build something yourself?"
+  },
+  "campaignSprint": {
+    "title": "Two-week campaign",
+    "summary": "Run a tiny campaign for a cause you care about.",
+    "step1": "Pick a concrete goal, like 50 signatures, a fundraiser or a school policy change.",
+    "step2": "Make a simple plan and recruit two friends.",
+    "step3": "Run it for two weeks and reflect on what worked.",
+    "reflect": "Did persuading people energize you?"
+  },
+  "publicMeeting": {
+    "title": "See decisions being made",
+    "summary": "Attend a public meeting or hearing and see how decisions are made.",
+    "step1": "Find a city council meeting, open court session or NGO public event.",
+    "step2": "Attend and take notes on the arguments and who has power.",
+    "step3": "Write a one-page reflection: what would you change?",
+    "reflect": "Did you find yourself forming arguments in your head?"
+  },
+  "problemMap": {
+    "title": "Map a local problem",
+    "summary": "Interview people about a local problem and dig for root causes.",
+    "step1": "Choose a local problem, like loneliness among older people, food waste or lack of youth spaces.",
+    "step2": "Talk to five people affected by it.",
+    "step3": "Draw a simple map of causes and one idea to help.",
+    "reflect": "Did understanding the problem make you want to solve it?"
+  },
+  "usabilityTest": {
+    "title": "Usability detective",
+    "summary": "Watch people use an app or website and find where they struggle.",
+    "step1": "Pick an app or website people find annoying.",
+    "step2": "Ask three people to do a task while you watch silently and take notes.",
+    "step3": "Suggest three improvements based on what you saw.",
+    "reflect": "Was it more fun to watch people or to design the fixes?"
+  },
+  "footprintAudit": {
+    "title": "Footprint audit",
+    "summary": "Measure waste or energy use at home or school and suggest changes.",
+    "step1": "Track waste, electricity or water use for a week.",
+    "step2": "Find the biggest source and research alternatives.",
+    "step3": "Propose three realistic changes to your household or school.",
+    "reflect": "Did the numbers motivate you to act?"
+  },
+  "natureVolunteer": {
+    "title": "Nature volunteer",
+    "summary": "Join a conservation, clean-up or gardening activity twice.",
+    "step1": "Find a local nature group, community garden or clean-up event.",
+    "step2": "Take part at least twice.",
+    "step3": "Talk to one experienced volunteer or staff member about their path.",
+    "reflect": "Did working outside with your hands feel right?"
+  },
+  "explainScience": {
+    "title": "Explain it simply",
+    "summary": "Explain one fascinating scientific idea to a non-expert.",
+    "step1": "Pick a science idea you find amazing.",
+    "step2": "Make a two-minute video, a comic or a post explaining it.",
+    "step3": "Test it on a friend: can they explain it back to you?",
+    "reflect": "What did you enjoy more: understanding it or explaining it?"
+  }
+}

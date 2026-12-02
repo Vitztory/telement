@@ -1,0 +1,44 @@
+{
+  "quadrants": {
+    "aptitude": { "name": "Aptitude", "question": "What comes naturally to you", "description": "Things you pick up quickly or do well without much effort. Often other people notice these before you do." },
+    "passion": { "name": "Passion", "question": "What lights you up", "description": "Themes and problems that pull your attention and give you energy, even when nobody is asking you to care." },
+    "attitude": { "name": "Attitude", "question": "How you approach things", "description": "Mindsets that help you move forward, or quietly hold you back. These can grow." },
+    "opportunity": { "name": "Opportunity", "question": "What's around you", "description": "Your time, budget, stage of life and access to people and places. We use this to suggest steps that actually fit your life." }
+  },
+  "aptitude": {
+    "analytical": { "name": "Analytical thinking", "short": "spotting patterns, using logic, working with numbers" },
+    "verbal": { "name": "Words & expression", "short": "writing, speaking, explaining ideas clearly" },
+    "interpersonal": { "name": "People sense", "short": "understanding, supporting and connecting with others" },
+    "creative": { "name": "Creative ideas", "short": "coming up with original ideas and new angles" },
+    "visual": { "name": "Visual & spatial", "short": "seeing how things look, fit and flow" },
+    "handsOn": { "name": "Hands-on skill", "short": "making, fixing and doing things physically" },
+    "organizing": { "name": "Organizing", "short": "planning, coordinating and getting things done" },
+    "technical": { "name": "Tech & systems", "short": "figuring out tools, devices and how systems work" }
+  },
+  "passion": {
+    "techInnovation": { "name": "Technology & the future", "short": "new tools and how tech shapes our lives" },
+    "healthWellbeing": { "name": "Health & wellbeing", "short": "people's physical and mental health" },
+    "environment": { "name": "Nature & climate", "short": "the planet, nature and sustainability" },
+    "socialJustice": { "name": "Fairness & society", "short": "justice, equality and how communities work" },
+    "artsCulture": { "name": "Arts & culture", "short": "music, art, stories, design and expression" },
+    "learningGrowth": { "name": "Learning & growth", "short": "helping people learn and develop" },
+    "businessEnterprise": { "name": "Building ventures", "short": "starting things, trading and making ideas real" },
+    "scienceDiscovery": { "name": "Science & discovery", "short": "understanding how the world really works" }
+  },
+  "attitude": {
+    "curiosity": { "name": "Curiosity", "short": "asking questions and following what interests you" },
+    "persistence": { "name": "Persistence", "short": "sticking with things when they get hard" },
+    "confidence": { "name": "Self-belief", "short": "trusting that you can learn and grow" },
+    "openness": { "name": "Openness to try", "short": "being willing to experiment and not get it right the first time" }
+  },
+  "levels": {
+    "hint": "Early hint",
+    "emerging": "Emerging pattern",
+    "clearer": "Clearer pattern"
+  },
+  "levelExplain": {
+    "hint": "Based on only a little so far. Treat it as a guess.",
+    "emerging": "Showing up in several answers. Worth exploring.",
+    "clearer": "Showing up consistently. Still worth testing in real life."
+  }
+}

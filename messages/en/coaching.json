@@ -1,0 +1,25 @@
+{
+  "beliefs": {
+    "fixedLabel": {
+      "title": "\"I'm just not that kind of person\"",
+      "reframe": "Most abilities grow with practice and the right teacher. \"Not my thing\" often means \"I had a bad experience once\".",
+      "tryThis": "Pick one area you've written off and try a beginner-friendly taster, just to see how it feels now."
+    },
+    "oneShot": {
+      "title": "\"I have to choose right, right now\"",
+      "reframe": "Very few people find their path on the first try. Most careers today are zig-zags, and every step teaches you something you'll use later.",
+      "tryThis": "Think of your next step as an experiment, not a lifelong contract."
+    },
+    "othersExpect": {
+      "title": "\"My path should match what others expect\"",
+      "reframe": "The people around you matter, and so do you. Often there's a path that honors both, and real experience makes for better conversations with family.",
+      "tryThis": "Run one small experiment, then share what you learned with someone whose opinion matters to you."
+    }
+  },
+  "attitudes": {
+    "curiosity": "Try following one question a week just because it interests you, with no goal attached.",
+    "persistence": "Pick experiments that are short and concrete. Finishing small things builds the habit of finishing bigger ones.",
+    "confidence": "Keep a simple \"wins\" list. Even small things you figured out count as evidence that you can learn.",
+    "openness": "Look for experiments where getting it wrong is cheap. That's where it's safest to stretch."
+  }
+}

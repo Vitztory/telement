@@ -1,0 +1,170 @@
+{
+  "softwareDigital": {
+    "name": "Software & Digital Products",
+    "tagline": "Turning ideas into apps, websites and tools people use",
+    "description": "Building the digital things we use every day, from apps and games to the systems behind them. It's part problem-solving, part creativity, and lots of trying things until they work.",
+    "studyExamples": "Computer science, software engineering, bootcamps, self-taught projects",
+    "roleExamples": "Developer, game programmer, product manager, QA engineer, technical founder",
+    "nextSteps": {
+      "course": "Start a free intro course such as Harvard's CS50 or freeCodeCamp, and do just the first two weeks",
+      "project": "Build a tiny website or app about something you love: a playlist, a recipe list, a fan page",
+      "community": "Join a hackathon, coding meetup or beginner-friendly online community"
+    }
+  },
+  "dataResearch": {
+    "name": "Data & Research",
+    "tagline": "Finding the story hidden in the numbers",
+    "description": "Asking good questions and using data to answer them, whether it's why people get sick, what customers want or how cities move. Curiosity and patience matter as much as math.",
+    "studyExamples": "Statistics, data science, economics, mathematics, any science with a research track",
+    "roleExamples": "Data analyst, researcher, data scientist, research assistant, market analyst",
+    "nextSteps": {
+      "course": "Try a free beginner data course (for example on Khan Academy or Kaggle Learn)",
+      "project": "Pick a public dataset about something you care about and find one surprising insight",
+      "community": "Explore Kaggle or a data-for-good community and look at how others solve problems"
+    }
+  },
+  "engineeringMaking": {
+    "name": "Engineering & Making",
+    "tagline": "Designing and building things that work in the real world",
+    "description": "Turning ideas into physical things like machines, buildings, electronics and products. It's for people who love to understand how things work and like to see what their hands and heads made.",
+    "studyExamples": "Mechanical, electrical, civil or industrial engineering, technician programs, architecture",
+    "roleExamples": "Engineer, technician, product designer, maker, robotics specialist",
+    "nextSteps": {
+      "course": "Watch a free intro to electronics or 3D design (for example Tinkercad or Arduino basics)",
+      "project": "Build or fix something physical that solves a small annoyance at home",
+      "community": "Visit a makerspace, fab lab or repair café near you"
+    }
+  },
+  "healthCare": {
+    "name": "Health & Care",
+    "tagline": "Helping bodies and people heal",
+    "description": "Caring for people's health directly, from emergency response to long-term care. It combines science, practical skill and a lot of human connection.",
+    "studyExamples": "Nursing, medicine, physiotherapy, occupational therapy, paramedic training, nutrition",
+    "roleExamples": "Nurse, doctor, paramedic, physiotherapist, occupational therapist, health assistant",
+    "nextSteps": {
+      "course": "Take a first-aid or CPR course",
+      "project": "Interview someone who works in healthcare about a normal day",
+      "community": "Volunteer with an ambulance service, hospital or elder-care organization"
+    }
+  },
+  "peoplePsychology": {
+    "name": "People & Psychology",
+    "tagline": "Understanding minds and helping people grow",
+    "description": "Working with how people think, feel and relate, through counseling, social work, coaching or helping teams thrive. Listening well is the core skill.",
+    "studyExamples": "Psychology, social work, counseling, behavioral science, human resources",
+    "roleExamples": "Psychologist, social worker, counselor, youth worker, people & culture specialist",
+    "nextSteps": {
+      "course": "Try a free intro psychology course (for example Yale's Introduction to Psychology)",
+      "project": "Practise active listening on purpose for a week and notice what changes",
+      "community": "Volunteer with a support line, youth movement or peer-support group"
+    }
+  },
+  "educationLearning": {
+    "name": "Education & Learning",
+    "tagline": "Helping people discover what they can do",
+    "description": "Teaching, mentoring and designing learning, in schools, youth groups, companies or online. It's for people who light up when someone else finally gets it.",
+    "studyExamples": "Education, teaching certificates, learning sciences, special education, informal education",
+    "roleExamples": "Teacher, youth leader, tutor, special-education assistant, learning designer",
+    "nextSteps": {
+      "course": "Explore a free course on how people learn (for example Learning How to Learn)",
+      "project": "Teach someone a skill you have in three short sessions",
+      "community": "Volunteer as a tutor or counselor in a youth program"
+    }
+  },
+  "creativeDesign": {
+    "name": "Creative & Design",
+    "tagline": "Making ideas visible and beautiful",
+    "description": "Shaping how things look and feel, including graphics, products, spaces, fashion and illustration. It mixes imagination with a lot of practice and feedback.",
+    "studyExamples": "Graphic design, visual communication, fine arts, fashion, interior or industrial design",
+    "roleExamples": "Graphic designer, illustrator, product designer, art director, interior designer",
+    "nextSteps": {
+      "course": "Try a free design basics course or follow a Figma or Canva beginner tutorial",
+      "project": "Redesign one everyday thing, like a menu, poster or app screen, and show it to three people",
+      "community": "Share work on a design community or join a local art or design meetup"
+    }
+  },
+  "mediaStorytelling": {
+    "name": "Media & Storytelling",
+    "tagline": "Telling stories that move people",
+    "description": "Writing, filming, podcasting and reporting, to inform, entertain or push for change. It's for people who notice stories everywhere and want others to hear them.",
+    "studyExamples": "Communication, journalism, film, creative writing, media studies",
+    "roleExamples": "Journalist, content creator, scriptwriter, video editor, communications specialist",
+    "nextSteps": {
+      "course": "Take a free storytelling or journalism basics course",
+      "project": "Make three short pieces (posts, videos or episodes) about one topic you care about",
+      "community": "Join a school paper, student radio, writing group or creators' community"
+    }
+  },
+  "businessVentures": {
+    "name": "Business & Ventures",
+    "tagline": "Making ideas happen and making them last",
+    "description": "Starting, growing and running organizations, including startups, shops, social projects and teams. It combines people skills, planning and a taste for risk.",
+    "studyExamples": "Business administration, management, economics, entrepreneurship programs",
+    "roleExamples": "Entrepreneur, project manager, marketer, sales lead, operations coordinator",
+    "nextSteps": {
+      "course": "Try a free intro to entrepreneurship or marketing course",
+      "project": "Sell one small product or service to five real people",
+      "community": "Join a student entrepreneurship club, startup event or young founders' group"
+    }
+  },
+  "lawPolicy": {
+    "name": "Law, Policy & Advocacy",
+    "tagline": "Changing the rules so they're fairer",
+    "description": "Working with laws, public policy and campaigns to protect rights and improve society. It takes strong arguments, careful reading and caring about justice.",
+    "studyExamples": "Law, political science, public policy, international relations, sociology",
+    "roleExamples": "Lawyer, policy analyst, advocacy coordinator, community organizer, diplomat",
+    "nextSteps": {
+      "course": "Try a free intro to law, human rights or public policy course",
+      "project": "Pick a local issue and write a one-page proposal on how to improve it",
+      "community": "Attend a city council meeting, model UN or debate club"
+    }
+  },
+  "uxResearch": {
+    "name": "UX Research & Human-Centered Design",
+    "tagline": "Where empathy meets technology",
+    "description": "Studying how real people use products and designing them to be easier and kinder. A surprising mix: psychology, creativity and data, all inside tech teams.",
+    "studyExamples": "Human-computer interaction, psychology plus design, cognitive science, UX courses",
+    "roleExamples": "UX researcher, UX designer, service designer, accessibility specialist",
+    "nextSteps": {
+      "course": "Try a free intro to UX design or user research course",
+      "project": "Watch three people use an app, note where they struggle and suggest fixes",
+      "community": "Follow UX communities and join a local UX or design-thinking meetup"
+    }
+  },
+  "climateSustainability": {
+    "name": "Climate & Sustainability",
+    "tagline": "Practical solutions for a livable planet",
+    "description": "Using science, engineering, data and business to protect nature and cut emissions. The work spans the field, the lab, the office and the boardroom.",
+    "studyExamples": "Environmental science, sustainability, renewable-energy engineering, agriculture, urban planning",
+    "roleExamples": "Sustainability analyst, renewable-energy technician, conservation officer, climate-tech founder",
+    "nextSteps": {
+      "course": "Take a free climate-science or sustainability intro course",
+      "project": "Audit the waste or energy use at home or school and propose three changes",
+      "community": "Join a local environmental group, community garden or clean-up"
+    }
+  },
+  "scienceCommunication": {
+    "name": "Science Communication",
+    "tagline": "Making big ideas make sense",
+    "description": "Translating science into stories, videos, exhibitions and lessons people actually enjoy. It suits people who love both discovery and explaining.",
+    "studyExamples": "Any science degree plus communication, science journalism, museum studies",
+    "roleExamples": "Science journalist, museum educator, science YouTuber, health communicator",
+    "nextSteps": {
+      "course": "Try a free science communication or explainer-video course",
+      "project": "Explain one scientific idea in a two-minute video or post and test it on a friend",
+      "community": "Volunteer at a science museum, science festival or school science club"
+    }
+  },
+  "socialEntrepreneurship": {
+    "name": "Social Entrepreneurship",
+    "tagline": "Building ventures that do good",
+    "description": "Starting projects and businesses whose main goal is solving a social or environmental problem. It blends caring about fairness with the energy of building something.",
+    "studyExamples": "Business plus social sciences, nonprofit management, social innovation programs",
+    "roleExamples": "Social entrepreneur, NGO program manager, impact investor, community project lead",
+    "nextSteps": {
+      "course": "Try a free social innovation or design-thinking course",
+      "project": "Interview five people about a local problem and map what's really causing it",
+      "community": "Join a social-impact hackathon, volunteer project or youth changemaker program"
+    }
+  }
+}

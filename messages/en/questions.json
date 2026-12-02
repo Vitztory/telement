@@ -1,0 +1,196 @@
+{
+  "flowMoments": {
+    "prompt": "Think about times you completely lost track of time. Which of these feel familiar?",
+    "hint": "Pick up to 3. School, hobbies, games, family stuff: it all counts.",
+    "options": {
+      "fixingTech": "Setting up, fixing or modding a phone, computer or game",
+      "deepTalk": "A long, real conversation helping a friend through something",
+      "makingArt": "Drawing, making music, editing videos or photos",
+      "buildingThings": "Building, cooking, repairing or crafting something with my hands",
+      "planningEvent": "Planning a trip, party or event and making all the pieces fit",
+      "rabbitHole": "Going down a rabbit hole about how something works",
+      "writing": "Writing stories, posts, lyrics or long messages",
+      "outdoors": "Being outdoors, with animals or in nature",
+      "teachingSomeone": "Explaining or teaching something to someone",
+      "sideHustle": "Selling things, running a small hustle or a fundraiser",
+      "puzzles": "Solving puzzles, strategy games or tricky problems"
+    }
+  },
+  "causes": {
+    "prompt": "Which problems would you happily give up a free Saturday to work on?",
+    "hint": "Pick up to 3. Go with your gut, not with what sounds impressive.",
+    "options": {
+      "climate": "Climate change and protecting nature",
+      "mentalHealth": "Mental health and loneliness",
+      "fairness": "Inequality, discrimination and fairness",
+      "educationAccess": "Helping people learn who don't get great chances",
+      "techFuture": "Shaping where technology and AI are heading",
+      "cultureExpression": "Keeping art, music and culture alive",
+      "localBusiness": "Helping small businesses and new ideas succeed",
+      "mysteries": "Unsolved questions about space, the brain or life",
+      "physicalHealth": "Curing diseases and keeping bodies healthy"
+    }
+  },
+  "energyData": { "prompt": "Spending an afternoon finding patterns in a spreadsheet full of data" },
+  "energyPresent": { "prompt": "Presenting an idea you care about to a room full of people" },
+  "energyDesign": { "prompt": "Making something look and feel just right, like a room, a poster or an app screen" },
+  "energyCare": { "prompt": "Looking after someone who is unwell or going through a hard time" },
+  "energyTinker": { "prompt": "Taking something apart to see how it works, then putting it back together" },
+  "groupProject": {
+    "prompt": "Your group gets a big project with a vague brief. What do you naturally do first?",
+    "options": {
+      "plan": "Break it into tasks and sketch a timeline",
+      "ideas": "Throw out bold ideas to get things going",
+      "research": "Dig into research to understand the topic",
+      "people": "Check in with everyone and figure out who fits which role",
+      "prototype": "Start building a rough version to see what works"
+    }
+  },
+  "freeSaturday": {
+    "prompt": "You have a free Saturday with no obligations. Which sounds best?",
+    "options": {
+      "volunteer": "Volunteering at a community project",
+      "workshop": "A workshop where you make something with your hands",
+      "gallery": "A gallery, concert or film festival",
+      "nature": "A hike, a beach clean-up or time in nature",
+      "tutorial": "Learning a new app or doing a coding tutorial",
+      "marketStall": "Running a stall at a market to sell something"
+    }
+  },
+  "friendDecision": {
+    "prompt": "A friend is stressed about a big decision. What do you usually do?",
+    "options": {
+      "listen": "Listen and ask questions until they figure out what they feel",
+      "prosCons": "Help them weigh the options logically",
+      "researchOptions": "Look up information and options for them",
+      "distract": "Take their mind off it with something fun or creative",
+      "makePlan": "Help them turn it into a clear plan with next steps"
+    }
+  },
+  "somethingBreaks": {
+    "prompt": "Something at home breaks, like a shelf, a laptop or a bike. What's your move?",
+    "options": {
+      "fixIt": "Find a tutorial and fix it myself",
+      "whyBroke": "Figure out exactly why it broke",
+      "findPerson": "Find the right person to fix it, fast",
+      "redesign": "Think of how it could be designed better"
+    }
+  },
+  "unfairNews": {
+    "prompt": "A news story makes you angry about something unfair. What's your instinct?",
+    "options": {
+      "writeAboutIt": "Write or post something that makes people think",
+      "findData": "Find the facts and data behind it",
+      "organizePeople": "Get people together to do something about it",
+      "makeArt": "Express it through art, music or video",
+      "buildSolution": "Imagine a product or project that could fix it"
+    }
+  },
+  "learningStyle": {
+    "prompt": "When you learn a new skill, what works best for you?",
+    "options": {
+      "jumpIn": "Jump in, try things and learn from mistakes",
+      "theoryFirst": "Understand how it works before I start",
+      "withOthers": "Learn alongside other people",
+      "remix": "Watch examples, then make my own version",
+      "structured": "Follow a clear plan, step by step"
+    }
+  },
+  "thisIsMe": {
+    "prompt": "Which school or learning moment felt most like \"yes, this is me\"?",
+    "options": {
+      "lab": "A science experiment or lab",
+      "debate": "A debate, essay or class discussion",
+      "artsClass": "Art, music or drama",
+      "computerClass": "Math, computers or robotics",
+      "helpingClassmates": "Helping classmates understand something",
+      "sportsFieldTrips": "Sports, field trips or anything active"
+    }
+  },
+  "peopleVsThings": {
+    "prompt": "Would you rather spend most of your day…",
+    "options": { "people": "Working closely with people", "things": "Working with ideas, data or things" }
+  },
+  "stableVsExplore": {
+    "prompt": "For the next few years, would you rather…",
+    "options": { "stable": "Follow a clear, steady path", "explore": "Try several different things and see" }
+  },
+  "impactVsCraft": {
+    "prompt": "Which would feel more rewarding?",
+    "options": { "impact": "Making a visible difference in people's lives", "craft": "Mastering a craft and making excellent things" }
+  },
+  "leadVsExpert": {
+    "prompt": "In a team, would you rather be…",
+    "options": { "lead": "The one leading and coordinating", "expert": "The go-to expert on something deep" }
+  },
+  "inventVsImprove": {
+    "prompt": "Which excites you more?",
+    "options": { "invent": "Inventing something completely new", "improve": "Making something that exists work much better for people" }
+  },
+  "helpAsked": {
+    "prompt": "What do friends or family usually come to you for?",
+    "hint": "Pick up to 3. Small everyday things count.",
+    "options": {
+      "tech": "Tech help",
+      "advice": "Advice or someone to talk to",
+      "editing": "Writing or checking texts",
+      "looks": "Making something look good",
+      "planning": "Planning and organizing",
+      "fixing": "Fixing or building things",
+      "explaining": "Explaining homework or tricky topics",
+      "ideas": "Fresh ideas",
+      "negotiating": "Negotiating or getting a good deal"
+    }
+  },
+  "compliments": {
+    "prompt": "Which compliments have you heard more than once?",
+    "hint": "Pick up to 2.",
+    "options": {
+      "patient": "\"You're so patient.\"",
+      "original": "\"How did you even think of that?\"",
+      "clear": "\"You explain things so clearly.\"",
+      "hands": "\"You're so good with your hands.\"",
+      "details": "\"You notice details nobody else sees.\"",
+      "reliable": "\"You always get things done.\"",
+      "determined": "\"You never give up.\"",
+      "curious": "\"You're always asking questions.\""
+    }
+  },
+  "teamRole": {
+    "prompt": "In teams (class, sports, youth groups, online games), you usually end up as…",
+    "options": {
+      "organizer": "The organizer",
+      "glue": "The glue that keeps everyone together",
+      "solver": "The problem-solver",
+      "creative": "The creative one",
+      "doer": "The one who just gets it built",
+      "voice": "The voice who speaks for the group"
+    }
+  },
+  "beliefNotMyThing": { "prompt": "There are whole areas, like math, art or tech, where I'm \"just not that kind of person\"." },
+  "beliefOneShot": { "prompt": "If I don't choose the right path now, I'll waste years of my life." },
+  "beliefOthersExpect": { "prompt": "My choices should mostly match what my family or community expects." },
+  "beliefTryNew": { "prompt": "I'm happy to try new things, even if I might look a bit silly at first." },
+  "beliefKeepGoing": { "prompt": "When something gets hard, I usually keep going." },
+  "contextStage": {
+    "prompt": "Where are you right now?",
+    "options": {
+      "school": "Finishing school",
+      "gapOrService": "Gap year, national service or a break",
+      "studying": "Studying or about to start",
+      "working": "Working or figuring it out"
+    }
+  },
+  "contextTime": {
+    "prompt": "How much time could you give to trying new things each week?",
+    "options": { "low": "Up to 3 hours", "medium": "3–6 hours", "high": "More than 6 hours" }
+  },
+  "contextBudget": {
+    "prompt": "What budget do you have for courses or materials?",
+    "options": { "free": "Free only, please", "small": "A small amount", "flexible": "I have some flexibility" }
+  },
+  "contextFormat": {
+    "prompt": "How do you prefer to learn and try things?",
+    "options": { "online": "Online", "inPerson": "In person", "mixed": "A mix of both" }
+  }
+}

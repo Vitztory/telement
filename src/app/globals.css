@@ -1,26 +1,49 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Design tokens. Each Element quadrant has its own color so it's recognizable
+ * across screens. Layout uses logical properties (ms/me/ps/pe/start/end),
+ * so the same styles work in both LTR (English) and RTL (Hebrew).
+ */
+@theme {
+  --font-sans: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1f2430;
+  --color-ink-soft: #5b6273;
+  --color-paper: #fbf8f3;
+  --color-card: #ffffff;
+  --color-line: #e8e2d8;
+
+  --color-brand: #5b4bdb;
+  --color-brand-soft: #ece9fd;
+
+  --color-aptitude: #3b6fd8;
+  --color-aptitude-soft: #e7eefc;
+  --color-passion: #e2566b;
+  --color-passion-soft: #fde9ec;
+  --color-attitude: #d48a16;
+  --color-attitude-soft: #fdf2df;
+  --color-opportunity: #179c8a;
+  --color-opportunity-soft: #e1f5f2;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Flip directional icons (arrows) in RTL. */
+[dir="rtl"] .flip-rtl {
+  transform: scaleX(-1);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 8px;
 }

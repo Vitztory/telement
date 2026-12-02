@@ -1,0 +1,303 @@
+/**
+ * Core domain types for the Element engine.
+ *
+ * Rule of thumb: nothing in `src/domain` knows about React, the browser, or any
+ * specific language. All human-readable text lives in `messages/<locale>/*.json`
+ * and is referenced by stable IDs.
+ */
+
+// ---------------------------------------------------------------------------
+// Element dimensions
+// ---------------------------------------------------------------------------
+
+/** The four parts of the Element framework (Ken Robinson). */
+export type Quadrant = "aptitude" | "passion" | "attitude" | "opportunity";
+
+/** A single measurable dimension, e.g. "aptitude.analytical". */
+export interface Dimension {
+  id: DimensionId;
+  quadrant: Exclude<Quadrant, "opportunity">; // opportunity is captured as context, not scored
+}
+
+export type AptitudeId =
+  | "analytical"
+  | "verbal"
+  | "interpersonal"
+  | "creative"
+  | "visual"
+  | "handsOn"
+  | "organizing"
+  | "technical";
+
+export type PassionId =
+  | "techInnovation"
+  | "healthWellbeing"
+  | "environment"
+  | "socialJustice"
+  | "artsCulture"
+  | "learningGrowth"
+  | "businessEnterprise"
+  | "scienceDiscovery";
+
+export type AttitudeId = "curiosity" | "persistence" | "confidence" | "openness";
+
+export type DimensionId =
+  | `aptitude.${AptitudeId}`
+  | `passion.${PassionId}`
+  | `attitude.${AttitudeId}`;
+
+/** A small, weighted piece of evidence pointing at one dimension. */
+export interface Signal {
+  dimension: DimensionId;
+  /** Typically 1–3. Negative values count as evidence *against* (used for limiting beliefs). */
+  weight: number;
+}
+
+// ---------------------------------------------------------------------------
+// Opportunity / context (not scored — used to tailor suggestions)
+// ---------------------------------------------------------------------------
+
+export interface UserContext {
+  stage?: "school" | "gapOrService" | "studying" | "working";
+  timePerWeek?: "low" | "medium" | "high";
+  budget?: "free" | "small" | "flexible";
+  learningFormat?: "online" | "inPerson" | "mixed";
+}
+
+export type ContextField = keyof UserContext;
+
+// ---------------------------------------------------------------------------
+// Diagnostic questions
+// ---------------------------------------------------------------------------
+
+export type ChapterId = "flow" | "scenarios" | "tradeoffs" | "strengths" | "mindset";
+
+export interface Chapter {
+  id: ChapterId;
+  questionIds: string[];
+}
+
+export interface ChoiceOption {
+  id: string;
+  signals: Signal[];
+}
+
+interface BaseQuestion {
+  id: string;
+  chapter: ChapterId;
+}
+
+/** Pick one relatable option (scenario, strength-spotting). */
+export interface SingleChoiceQuestion extends BaseQuestion {
+  kind: "single";
+  options: ChoiceOption[];
+}
+
+/** Pick up to `maxSelect` options (flow moments, "what friends ask you for"). */
+export interface MultiChoiceQuestion extends BaseQuestion {
+  kind: "multi";
+  maxSelect: number;
+  options: ChoiceOption[];
+}
+
+/** Rate how energizing an activity feels (1 = draining … 5 = energizing). */
+export interface EnergyQuestion extends BaseQuestion {
+  kind: "energy";
+  signals: Signal[];
+}
+
+/** Lean between two appealing options on a 5-point scale (-2 = fully A, +2 = fully B). */
+export interface TradeoffQuestion extends BaseQuestion {
+  kind: "tradeoff";
+  optionA: ChoiceOption;
+  optionB: ChoiceOption;
+}
+
+/** Agree/disagree with a belief statement (1 = not me … 5 = very me). */
+export interface BeliefQuestion extends BaseQuestion {
+  kind: "belief";
+  /** Signals applied in proportion to agreement. Negative weights = limiting belief. */
+  signals: Signal[];
+  /** If set, strong agreement flags this belief so we can offer a gentle reframe. */
+  limitingBeliefId?: string;
+}
+
+/** Practical context (time, budget, format…). Sets a context field, no scoring. */
+export interface ContextQuestion extends BaseQuestion {
+  kind: "context";
+  field: ContextField;
+  options: { id: string; value: string }[];
+}
+
+export type Question =
+  | SingleChoiceQuestion
+  | MultiChoiceQuestion
+  | EnergyQuestion
+  | TradeoffQuestion
+  | BeliefQuestion
+  | ContextQuestion;
+
+// ---------------------------------------------------------------------------
+// Answers
+// ---------------------------------------------------------------------------
+
+export type Answer =
+  | { kind: "single"; optionId: string }
+  | { kind: "multi"; optionIds: string[] }
+  | { kind: "energy"; value: 1 | 2 | 3 | 4 | 5 }
+  | { kind: "tradeoff"; lean: -2 | -1 | 0 | 1 | 2 }
+  | { kind: "belief"; value: 1 | 2 | 3 | 4 | 5 }
+  | { kind: "context"; optionId: string };
+
+export type AnswerMap = Record<string, Answer>;
+
+// ---------------------------------------------------------------------------
+// Evidence & profile
+// ---------------------------------------------------------------------------
+
+export type EvidenceSource = "diagnostic" | "experiment";
+
+/**
+ * One observation about one dimension. `value / max` is "how strongly this
+ * observation points to the dimension" (-1..1). Keeping `max` lets us score
+ * fairly even when different questions touch different dimensions.
+ */
+export interface Evidence {
+  dimension: DimensionId;
+  value: number;
+  max: number;
+  source: EvidenceSource;
+  /** Where it came from (question or experiment id) — used for "why" explanations. */
+  originId: string;
+}
+
+/** Confidence wording is deliberately tentative. */
+export type ConfidenceLevel = "hint" | "emerging" | "clearer";
+
+export interface DimensionScore {
+  dimension: DimensionId;
+  /** 0..1, shrunk toward a neutral baseline when evidence is thin. */
+  score: number;
+  /** 0..1 — how much and how consistent the evidence is. */
+  confidence: number;
+  level: ConfidenceLevel;
+  evidenceCount: number;
+  /** Whether real-world (experiment) evidence contributed. */
+  testedInRealWorld: boolean;
+}
+
+export interface ElementProfile {
+  scores: Record<DimensionId, DimensionScore>;
+  context: UserContext;
+  /** IDs of limiting beliefs the user strongly identified with. */
+  limitingBeliefs: string[];
+  /** Number of diagnostic questions answered (excludes context). */
+  answeredCount: number;
+}
+
+// ---------------------------------------------------------------------------
+// Pathways
+// ---------------------------------------------------------------------------
+
+export type ClusterKind = "core" | "hybrid";
+
+export interface NextStep {
+  id: string;
+  type: "course" | "project" | "community";
+  cost: "free" | "low";
+  format: "online" | "inPerson" | "either";
+}
+
+export interface PathwayCluster {
+  id: string;
+  kind: ClusterKind;
+  /** How much each aptitude matters for this cluster (relative weights). */
+  aptitudes: Partial<Record<AptitudeId, number>>;
+  /** Which passions/themes this cluster serves (relative weights). */
+  passions: Partial<Record<PassionId, number>>;
+  nextSteps: NextStep[];
+  experimentIds: string[];
+}
+
+export interface Reason {
+  dimension: DimensionId;
+  /** Contribution of this dimension to the match (for sorting/explaining). */
+  contribution: number;
+}
+
+export interface PathwayMatch {
+  clusterId: string;
+  kind: ClusterKind;
+  /** 0..1 — combined fit (needs both aptitude AND passion to be high). */
+  fit: number;
+  aptitudeFit: number;
+  passionFit: number;
+  /** Top dimensions that explain the match, strongest first. */
+  reasons: Reason[];
+  /** For adjacent pathways: the two user strengths this path bridges. */
+  bridge?: [DimensionId, DimensionId];
+}
+
+export interface PathwayResult {
+  core: PathwayMatch[];
+  adjacent: PathwayMatch[];
+}
+
+// ---------------------------------------------------------------------------
+// Micro-experiments & feedback loop
+// ---------------------------------------------------------------------------
+
+export interface MicroExperiment {
+  id: string;
+  durationDays: 7 | 14;
+  hoursPerWeek: number;
+  cost: "free" | "low";
+  format: "online" | "inPerson" | "either";
+  /** Dimensions this experiment helps test in real life. */
+  tests: DimensionId[];
+  clusterIds: string[];
+}
+
+export interface ExperimentSuggestion {
+  experimentId: string;
+  clusterId: string;
+  /** Higher = better fit for this person's context and open questions. */
+  rank: number;
+}
+
+export type ExperimentStatus = "active" | "completed" | "dropped";
+
+export interface ExperimentEntry {
+  experimentId: string;
+  clusterId: string;
+  status: ExperimentStatus;
+  startedAt: string; // ISO date
+}
+
+/** Short reflection after trying an experiment. All ratings are 1–5. */
+export interface CheckIn {
+  id: string;
+  experimentId: string;
+  createdAt: string; // ISO date
+  energy: number; // Did it energize or drain you?
+  ease: number; // Did it come naturally?
+  wantMore: number; // Do you want to go deeper?
+  note?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Persisted user state (what we save / export)
+// ---------------------------------------------------------------------------
+
+export const USER_STATE_VERSION = 1;
+
+export interface UserState {
+  version: typeof USER_STATE_VERSION;
+  createdAt: string;
+  updatedAt: string;
+  answers: AnswerMap;
+  experiments: ExperimentEntry[];
+  checkIns: CheckIn[];
+  /** Optional regional layer (e.g. "global", later "il"). */
+  regionId?: string;
+}
