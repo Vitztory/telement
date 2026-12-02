@@ -98,6 +98,25 @@ or what's shown globally:
 - **UI**: a Global / Israel switch on Profile and Pathways, a collapsible "In Israel" section in each pathway,
   and stage-based frameworks and funding on the Profile.
 
+## AI layer (optional, opt-in)
+
+Claude (via the official Anthropic TypeScript SDK) writes **words around the engine's findings**:
+a personal Element narrative with belief reframes (Profile), "why this fits you" bridges (Pathways),
+and tailored steps for 1–2 curated experiments (Experiments). It never scores, ranks or adds pathways.
+
+- **Off by default.** People switch on "Personalize with AI" on the Profile screen, which explains exactly what is shared.
+- **Zero-PII brief** (`src/domain/ai/brief.ts`): only content IDs, confidence labels, the option IDs behind top patterns,
+  engine-matched pathways/experiments and coarse context. Never names, check-in notes or anything typed.
+- **Server-only key**: `src/app/api/ai/insights/route.ts` + `src/services/ai/server/*` (marked `server-only`). The browser only calls the route.
+- **Grounded output**: structured outputs with a per-request schema whose ID fields only allow IDs from the brief,
+  then `sanitizeInsights()` on the server *and* client (drops unknown IDs, digits/percentages in reflections, markdown, overlong text).
+- **Fallback everywhere**: no key, timeout, refusal, invalid output or rate limit all show the standard text.
+- **One call per profile version**: cached in `localStorage` by a hash of brief + locale + region + prompt version.
+  Triggered from Profile; Pathways and Experiments read the cache.
+- **Config**: see `.env.example` (`AI_PROVIDER=anthropic`, `ANTHROPIC_API_KEY`, `AI_MODEL` defaulting to `claude-sonnet-5-5`,
+  `AI_EFFORT`, `AI_TIMEOUT_MS`). Anthropic's server-side fallback model is enabled for policy refusals.
+  Bump `AI_PROMPT_VERSION` in `src/services/ai/schema.ts` whenever the prompt changes.
+
 ## Data & privacy
 
 Progress is stored only in the browser (`localStorage`). Users can export a JSON file (full state plus a readable

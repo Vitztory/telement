@@ -307,6 +307,8 @@ export interface UserState {
    * Undefined = not chosen; see `resolveRegionId` for the fallback order.
    */
   regionId?: string;
+  /** Opt-in for AI personalization ("Personalize with AI"). Off unless explicitly true. */
+  aiConsent?: boolean;
 }
 
 // ---------------------------------------------------------------------------

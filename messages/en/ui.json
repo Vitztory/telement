@@ -293,6 +293,26 @@
       "institutional": "Institutional",
       "impact": "Social / impact",
       "postService": "After service"
-    }
+    },
+    "showMore": "Show {count} more",
+    "showLess": "Show less"
+  },
+  "AI": {
+    "toggleLabel": "Personalize with AI",
+    "toggleHint": "Off by default. Everything works without it.",
+    "whatsShared": "What's shared?",
+    "sharedIntro": "When this is on, we send a short, anonymous summary to our AI provider, Anthropic, so it can write personal reflections for you. The summary includes:",
+    "sharedItems": "Which answer options you picked and your pattern labels (like \"emerging pattern\")|The pathways and experiments our app already matched for you|General context: life stage, weekly time, budget, preferred format, region and language",
+    "sharedNever": "We never send your name, anything you typed (like check-in notes), or other personal details. The AI text is saved only in this browser, and your scores and matches are always calculated by the app itself, never by the AI.",
+    "unavailable": "AI personalization isn't set up on this site yet, so you'll see the standard text.",
+    "badge": "Written with AI · may be imperfect",
+    "loading": "Writing a personal reflection…",
+    "fallback": "We couldn't write a personal reflection right now, so here's the standard version.",
+    "retry": "Try again",
+    "personalNote": "A personal note",
+    "tailoredBadge": "Tailored with AI",
+    "showOriginal": "Show original steps",
+    "showTailored": "Show tailored steps",
+    "onProfileHint": "Visit your profile to create personal reflections."
   }
 }

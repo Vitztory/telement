@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   matchesStage,
@@ -73,11 +74,17 @@ export function RegionalPathwaySection({ clusterId, layer, ctx }: { clusterId: s
   );
 }
 
+const FRAMEWORKS_PREVIEW = 3;
+
 /** Stage-level frameworks + general funding, shown on the profile. */
 export function RegionalOverviewSection({ layer, ctx }: { layer: RegionalLayer; ctx: UserContext }) {
   const t = useTranslations("Region");
   const { frameworks, generalFunding } = regionalOverview(layer, ctx);
+  const [showAll, setShowAll] = useState(false);
   if (!frameworks.length && !generalFunding.length) return null;
+  // Frameworks arrive stage-matching first; show the top few, the rest on request.
+  const visible = showAll ? frameworks : frameworks.slice(0, FRAMEWORKS_PREVIEW);
+  const hidden = frameworks.length - FRAMEWORKS_PREVIEW;
   return (
     <div className="space-y-5">
       <div>
@@ -87,10 +94,20 @@ export function RegionalOverviewSection({ layer, ctx }: { layer: RegionalLayer; 
       <div>
         <h3 className="mb-2 font-semibold">{t("frameworksTitle")}</h3>
         <ul className="grid gap-3 md:grid-cols-2">
-          {frameworks.map((f) => (
+          {visible.map((f) => (
             <FrameworkItem key={f.id} item={f} layerId={layer.id} ctx={ctx} />
           ))}
         </ul>
+        {hidden > 0 && (
+          <button
+            type="button"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((v) => !v)}
+            className="mt-3 text-sm font-medium text-opportunity underline underline-offset-4"
+          >
+            {showAll ? t("showLess") : t("showMore", { count: hidden })}
+          </button>
+        )}
       </div>
       {generalFunding.length > 0 && (
         <div>

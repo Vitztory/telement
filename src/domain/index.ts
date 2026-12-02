@@ -31,6 +31,18 @@ export { matchPathways, matchCluster, fitBand, MATCHING, type FitBand } from "./
 export { suggestExperiments, orderNextSteps } from "./experiments/recommend";
 export { opportunityFit, stageFit } from "./opportunity";
 export {
+  buildAIBrief,
+  briefKey,
+  evidenceRefsFor,
+  hashString,
+  stableStringify,
+  AI_BRIEF_VERSION,
+  type AIBrief,
+  type AIBriefPattern,
+  type AIBriefPathway,
+  type EvidenceRef,
+} from "./ai/brief";
+export {
   resolveRegionId,
   regionalContextFor,
   regionalOverview,

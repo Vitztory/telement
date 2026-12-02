@@ -10,6 +10,7 @@ import {
 } from "@/domain";
 import { CONTENT } from "@/content";
 import { profileRepository, STORAGE_KEY } from "@/services/storage";
+import { clearCachedInsights } from "@/services/ai/client";
 
 /**
  * Tiny client-side store for the user's progress.
@@ -109,11 +110,17 @@ export const userActions = {
   setRegion(regionId: string) {
     update((s) => ({ ...s, regionId }));
   },
+  /** Opt-in for "Personalize with AI". Turning it off also clears cached AI text. */
+  setAIConsent(consent: boolean) {
+    update((s) => ({ ...s, aiConsent: consent || undefined }));
+    if (!consent) clearCachedInsights();
+  },
   replaceState(next: UserState) {
     update(() => next);
   },
   clearAll() {
     profileRepository.clear();
+    clearCachedInsights();
     cache = createEmptyState();
     emit();
   },

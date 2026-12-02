@@ -48,6 +48,7 @@ export function parseState(input: string | unknown): ParseResult {
       experiments: data.experiments as UserState["experiments"],
       checkIns: data.checkIns as UserState["checkIns"],
       regionId: typeof data.regionId === "string" ? data.regionId : undefined,
+      aiConsent: data.aiConsent === true ? true : undefined,
     },
   };
 }

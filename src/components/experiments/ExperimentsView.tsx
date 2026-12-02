@@ -9,6 +9,9 @@ import { ArrowIcon, Badge, Button, Card, SectionTitle, buttonClass, cx } from "@
 import { useLabels } from "@/components/shared/labels";
 import { useUserState, userActions } from "@/state/userStore";
 import { ExperimentMeta } from "./ExperimentMeta";
+import { useAIInsights } from "@/state/useAIInsights";
+import { AIBadge } from "@/components/ai/AIConsentToggle";
+import type { AIInsights } from "@/services/ai";
 
 const expById = new Map(EXPERIMENTS.map((e) => [e.id, e]));
 
@@ -17,6 +20,8 @@ export function ExperimentsView() {
   const t = useTranslations("Experiments");
   const tc = useTranslations("Common");
   const [changes, setChanges] = useState<{ experimentId: string; list: ProfileChange[] } | null>(null);
+  const ai = useAIInsights();
+  const tai = useTranslations("AI");
 
   if (!state) return <p className="text-center text-ink-soft">{tc("loading")}</p>;
 
@@ -29,6 +34,15 @@ export function ExperimentsView() {
         <h1 className="text-3xl font-bold">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-ink-soft">{t("subtitle")}</p>
       </header>
+
+      {ai.status === "notCached" && active.length > 0 && (
+        <p className="text-sm text-ink-soft">
+          ✦{" "}
+          <Link href="/profile" className="text-brand underline underline-offset-4">
+            {tai("onProfileHint")}
+          </Link>
+        </p>
+      )}
 
       {changes && <ChangesCard changes={changes.list} onClose={() => setChanges(null)} />}
 
@@ -46,7 +60,12 @@ export function ExperimentsView() {
           <SectionTitle title={t("active")} />
           <div className="space-y-4">
             {active.map((e) => (
-              <ExperimentCard key={e.experimentId} entry={e} state={state} onCheckedIn={(list) => setChanges({ experimentId: e.experimentId, list })} />
+              <ExperimentCard
+                key={e.experimentId}
+                entry={e}
+                state={state}
+                tailored={ai.insights?.experimentPrompts.find((p) => p.experimentId === e.experimentId)}
+                onCheckedIn={(list) => setChanges({ experimentId: e.experimentId, list })} />
             ))}
           </div>
         </section>
@@ -66,12 +85,25 @@ export function ExperimentsView() {
   );
 }
 
-function ExperimentCard({ entry, state, onCheckedIn }: { entry: ExperimentEntry; state: UserState; onCheckedIn: (c: ProfileChange[]) => void }) {
+function ExperimentCard({
+  entry,
+  state,
+  tailored,
+  onCheckedIn,
+}: {
+  entry: ExperimentEntry;
+  state: UserState;
+  tailored?: AIInsights["experimentPrompts"][number];
+  onCheckedIn: (c: ProfileChange[]) => void;
+}) {
   const t = useTranslations("Experiments");
   const te = useTranslations(`experiments.${entry.experimentId}`);
   const format = useFormatter();
   const L = useLabels();
   const [checkingIn, setCheckingIn] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const tai = useTranslations("AI");
+  const useTailored = Boolean(tailored) && !showOriginal;
   const exp = expById.get(entry.experimentId);
   if (!exp) return null;
 
@@ -88,12 +120,21 @@ function ExperimentCard({ entry, state, onCheckedIn }: { entry: ExperimentEntry;
       <p className="text-xs text-ink-soft">{t("startedOn", { date: format.dateTime(new Date(entry.startedAt), { dateStyle: "medium" }) })}</p>
 
       <div>
-        <h4 className="mb-2 text-sm font-medium">{t("steps")}</h4>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <h4 className="text-sm font-medium">{t("steps")}</h4>
+          {useTailored && <AIBadge label={tai("tailoredBadge")} />}
+          {tailored && (
+            <button type="button" onClick={() => setShowOriginal((v) => !v)} className="text-xs text-brand underline underline-offset-4">
+              {showOriginal ? tai("showTailored") : tai("showOriginal")}
+            </button>
+          )}
+        </div>
+        {useTailored && <p className="mb-2 text-sm italic">{tailored!.intro}</p>}
         <ol className="space-y-2">
           {[1, 2, 3].map((n) => (
             <li key={n} className="flex gap-3 text-sm">
               <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand">{n}</span>
-              <span>{te(`step${n}`)}</span>
+              <span>{useTailored ? tailored!.steps[n - 1] : te(`step${n}`)}</span>
             </li>
           ))}
         </ol>

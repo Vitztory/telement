@@ -12,6 +12,9 @@ import { ExperimentMeta } from "@/components/experiments/ExperimentMeta";
 import { RegionSwitch } from "@/components/region/RegionSwitch";
 import { RegionalPathwaySection } from "@/components/region/RegionalSections";
 import { useRegion } from "@/state/useRegion";
+import { useAIInsights } from "@/state/useAIInsights";
+import { AIBadge } from "@/components/ai/AIConsentToggle";
+import type { AIInsights } from "@/services/ai";
 
 const clusterById = new Map(CLUSTERS.map((c) => [c.id, c]));
 
@@ -21,6 +24,7 @@ export function PathwaysView() {
   const tc = useTranslations("Common");
   const tRegion = useTranslations("Region");
   const { layer } = useRegion();
+  const ai = useAIInsights();
 
   if (!state || !analysis) return <p className="text-center text-ink-soft">{tc("loading")}</p>;
 
@@ -55,7 +59,7 @@ export function PathwaysView() {
         <SectionTitle title={t("coreTitle")} body={t("coreBody")} />
         <div className="space-y-4">
           {analysis.pathways.core.map((m, i) => (
-            <PathwayCard key={m.clusterId} match={m} profile={analysis.profile} state={state} defaultOpen={i === 0} />
+            <PathwayCard key={m.clusterId} match={m} profile={analysis.profile} state={state} defaultOpen={i === 0} ai={ai.insights} />
           ))}
         </div>
       </section>
@@ -64,7 +68,7 @@ export function PathwaysView() {
         <SectionTitle title={t("adjacentTitle")} body={t("adjacentBody")} />
         <div className="space-y-4">
           {analysis.pathways.adjacent.map((m) => (
-            <PathwayCard key={m.clusterId} match={m} profile={analysis.profile} state={state} adjacent />
+            <PathwayCard key={m.clusterId} match={m} profile={analysis.profile} state={state} adjacent ai={ai.insights} />
           ))}
         </div>
       </section>
@@ -78,12 +82,14 @@ function PathwayCard({
   state,
   adjacent,
   defaultOpen = false,
+  ai,
 }: {
   match: PathwayMatch;
   profile: ElementProfile;
   state: UserState;
   adjacent?: boolean;
   defaultOpen?: boolean;
+  ai: AIInsights | null;
 }) {
   const t = useTranslations("Pathways");
   const tp = useTranslations(`pathways.${match.clusterId}`);
@@ -95,6 +101,8 @@ function PathwayCard({
   const fit = fitBand(match.fit);
   const steps = orderNextSteps(cluster, profile.context);
   const experiments = suggestExperiments(cluster, EXPERIMENTS, profile, 2);
+  const aiBridge = ai?.bridges.find((b) => b.clusterId === match.clusterId)?.text;
+  const aiExperiment = (id: string) => ai?.experimentPrompts.find((e) => e.experimentId === id);
   const isAdded = (id: string) => state.experiments.some((e) => e.experimentId === id);
 
   return (
@@ -110,9 +118,15 @@ function PathwayCard({
         </div>
       </div>
 
-      {/* Traceable "why" */}
+      {/* Traceable "why" (+ optional AI bridge, always next to the engine's reasons) */}
       <div>
-        {adjacent && match.bridge && (
+        {aiBridge && (
+          <div className="mb-3 space-y-1 rounded-xl bg-brand-soft/40 p-3">
+            <p className="text-sm leading-relaxed">{aiBridge}</p>
+            <AIBadge />
+          </div>
+        )}
+        {adjacent && match.bridge && !aiBridge && (
           <p className="mb-2 text-sm font-medium">
             {t("bridge", { a: L.dimension(match.bridge[0]), b: L.dimension(match.bridge[1]) })}
           </p>
@@ -173,7 +187,7 @@ function PathwayCard({
                 return (
                   <div key={exp.id} className="flex flex-col gap-2 rounded-xl bg-paper p-4">
                     <h5 className="font-medium">{te(`${exp.id}.title`)}</h5>
-                    <p className="text-sm text-ink-soft">{te(`${exp.id}.summary`)}</p>
+                    <p className="text-sm text-ink-soft">{aiExperiment(exp.id)?.intro ?? te(`${exp.id}.summary`)}</p>
                     <ExperimentMeta experiment={exp} />
                     <Button
                       size="sm"

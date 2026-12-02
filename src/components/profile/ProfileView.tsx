@@ -12,6 +12,8 @@ import { DataPanel } from "./DataPanel";
 import { RegionSwitch } from "@/components/region/RegionSwitch";
 import { RegionalOverviewSection } from "@/components/region/RegionalSections";
 import { useRegion } from "@/state/useRegion";
+import { useAIInsights } from "@/state/useAIInsights";
+import { AIBadge, AIConsentToggle } from "@/components/ai/AIConsentToggle";
 
 const CONTEXT_FIELDS: { field: ContextField; questionId: string }[] = [
   { field: "stage", questionId: "contextStage" },
@@ -31,6 +33,8 @@ export function ProfileView() {
   const L = useLabels();
   const tRegion = useTranslations("Region");
   const { layer } = useRegion();
+  const tai = useTranslations("AI");
+  const ai = useAIInsights({ fetchIfMissing: true });
 
   if (!state || !analysis) return <p className="text-center text-ink-soft">{tc("loading")}</p>;
 
@@ -72,16 +76,40 @@ export function ProfileView() {
         )}
       </header>
 
-      {/* Patterns: plain-language hypotheses */}
-      <Card className="space-y-3 border-brand/20 bg-brand-soft/40">
-        <h2 className="text-lg font-semibold">{t("patternsTitle")}</h2>
-        {a1 && p1 ? (
+      <AIConsentToggle />
+
+      {/* Patterns: AI narrative when available, otherwise deterministic hypotheses */}
+      <Card className="space-y-3 border-brand/20 bg-brand-soft/40" aria-busy={ai.status === "loading"}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">{t("patternsTitle")}</h2>
+          {ai.status === "ready" && <AIBadge />}
+        </div>
+        {ai.status === "ready" && ai.insights?.narrative ? (
+          ai.insights.narrative.paragraphs.map((p, i) => (
+            <p key={i} className={i === 0 ? "text-lg leading-relaxed" : "leading-relaxed text-ink-soft"}>
+              {p}
+            </p>
+          ))
+        ) : a1 && p1 ? (
           <>
             <p className="text-lg leading-relaxed">{t.rich("patternCore", { passion: L.dimension(p1.dimension), aptitude: L.dimension(a1.dimension), b })}</p>
             {a2 && p2 && <p className="text-ink-soft">{t.rich("patternSecond", { passion: L.dimension(p2.dimension), aptitude: L.dimension(a2.dimension), b })}</p>}
           </>
         ) : (
           <p className="text-ink-soft">{t("patternNone")}</p>
+        )}
+        {ai.status === "loading" && (
+          <p role="status" className="animate-pulse text-sm text-brand">
+            ✦ {tai("loading")}
+          </p>
+        )}
+        {ai.status === "fallback" && (
+          <p role="status" className="text-sm text-ink-soft">
+            {tai("fallback")}{" "}
+            <button type="button" onClick={ai.retry} className="font-medium text-brand underline underline-offset-4">
+              {tai("retry")}
+            </button>
+          </p>
         )}
       </Card>
 
@@ -180,6 +208,12 @@ export function ProfileView() {
                 <h3 className="font-semibold">{tcoach(`beliefs.${id}.title`)}</h3>
                 <p className="text-sm text-ink-soft">{tcoach(`beliefs.${id}.reframe`)}</p>
                 <p className="text-sm font-medium">→ {tcoach(`beliefs.${id}.tryThis`)}</p>
+                {ai.insights?.narrative?.beliefNotes.find((n) => n.beliefId === id) && (
+                  <p className="border-t border-attitude/20 pt-2 text-sm">
+                    <span className="font-medium text-brand">✦ {tai("personalNote")}: </span>
+                    {ai.insights.narrative.beliefNotes.find((n) => n.beliefId === id)!.text}
+                  </p>
+                )}
               </Card>
             ))}
           </div>
