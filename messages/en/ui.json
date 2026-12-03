@@ -14,8 +14,8 @@
     "skip": "Skip to content"
   },
   "Footer": {
-    "disclaimer": "Element Compass helps you explore. It doesn't decide for you. Your results are hypotheses to test, not labels.",
-    "privacy": "Your answers stay in this browser unless you export them."
+    "disclaimer": "Element Compass is a tool for exploring and testing things in real life, not official advice or a decision made for you. Your results are hypotheses to test.",
+    "privacy": "Your answers, profile and experiments stay in this browser. No account, no tracking or advertising tools, and you can export or delete everything anytime."
   },
   "Common": {
     "back": "Back",
@@ -256,7 +256,7 @@
   },
   "Data": {
     "title": "Your data",
-    "body": "Everything is saved only in this browser. Export a file to back it up or move to another device.",
+    "body": "Everything stays with you, in this browser: your answers, profile and experiments. There's no account, and while AI is off, none of your answers leave your device. You can export a file to back it up or move to another device, and delete everything anytime. One more thing: always check admissions, funding and eligibility details in official sources before you decide.",
     "export": "Export profile (JSON)",
     "copySummary": "Copy text summary",
     "copied": "Copied!",
@@ -269,7 +269,7 @@
       "unsupportedVersion": "This export comes from a different version and can't be imported."
     },
     "reset": "Clear all data",
-    "resetConfirm": "This will permanently clear your answers and experiments in this browser. Continue?",
+    "resetConfirm": "This will permanently delete your answers, profile, experiments and AI-written text from this browser. Continue?",
     "summaryHeading": "My Element Compass summary",
     "summaryAptitudes": "Natural strengths",
     "summaryPassions": "What lights me up",
@@ -293,7 +293,7 @@
     "overviewIntro": "Frameworks, guidance and funding that may fit your current stage. None of these is the one \"standard\" path.",
     "frameworksTitle": "Frameworks & guidance",
     "generalFundingTitle": "Funding for any path",
-    "verifyNote": "Details and eligibility change. Verify with official sources before deciding.",
+    "verifyNote": "Details and eligibility rules change from time to time. Before you decide, check admissions, funding and eligibility directly with the official source.",
     "officialSite": "Check details: {site}",
     "examples": "Examples",
     "forYourStage": "Fits your stage",
@@ -342,11 +342,11 @@
   },
   "AI": {
     "toggleLabel": "Personalize with AI",
-    "toggleHint": "Off by default. Everything works without it.",
+    "toggleHint": "Completely up to you, and off by default. Everything works without it.",
     "whatsShared": "What's shared?",
-    "sharedIntro": "When this is on, we send a short, anonymous summary to our AI provider, Anthropic, so it can write personal reflections for you. The summary includes:",
-    "sharedItems": "Which answer options you picked and your pattern labels (like \"emerging pattern\")|The pathways and experiments our app already matched for you|General context: life stage, weekly time, budget, preferred format, region and language",
-    "sharedNever": "We never send your name, anything you typed (like check-in notes), or other personal details. The AI text is saved only in this browser, and your scores and matches are always calculated by the app itself, never by the AI.",
+    "sharedIntro": "When you turn this on, we send a short, anonymous summary to our AI provider (Anthropic) so it can phrase a personal reflection for you. The summary includes only:",
+    "sharedItems": "Which answers you picked and the pattern labels that came up (like \"emerging pattern\")|The pathways and experiments the app already matched for you|General context: life stage, free time, budget, preferred format, region and language",
+    "sharedNever": "We never send your name, identifying details, or anything you typed yourself (like check-in notes). The AI only helps with wording: scores and matches are always calculated in the app itself, and the decisions stay yours. You can turn it off anytime, and the AI-written text will be deleted.",
     "unavailable": "AI personalization isn't set up on this site yet, so you'll see the standard text.",
     "badge": "Written with AI · may be imperfect",
     "loading": "Writing a personal reflection…",
@@ -398,7 +398,7 @@
     "regionalTitle": "In Israel",
     "basis": "Based on broad labor-market and future-of-work trends (such as OECD and World Economic Forum reports and national employment services), not live job listings, salaries or percentages.",
     "reviewed": "Last reviewed: {date}",
-    "verify": "Trends change. Treat this as context, not a verdict, and check current sources.",
+    "verify": "Trends shift. This is context to help you get your bearings, not a forecast or a verdict. Check current details in official sources.",
     "notAReason": "Market trends are context. Your Element fit is what this path is matched on.",
     "sortLabel": "Sort by",
     "sortElement": "Element fit",
