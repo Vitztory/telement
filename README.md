@@ -169,6 +169,23 @@ and tailored steps for 1–2 curated experiments (Experiments). It never scores,
   `AI_EFFORT`, `AI_TIMEOUT_MS`). Anthropic's server-side fallback model is enabled for policy refusals.
   Bump `AI_PROMPT_VERSION` in `src/services/ai/schema.ts` whenever the prompt changes.
 
+## Email or download my report (optional)
+
+On the Profile, people can email themselves a clean summary or download the same report as an `.html` file.
+
+- **Stateless**: the address is used once to send that one report. It isn't stored in the browser, a database, logs or a mailing list, and the field is cleared after sending. The report itself isn't stored either.
+- **Templated, not free text**: the browser sends only whitelisted IDs (`src/services/report/payload.ts` + a strict Zod schema).
+  The server renders the email from our own messages (`src/services/report/render.ts`), so the route can't be used as an open relay.
+  AI-written text is never included; the report notes that AI reflections are viewed in the app.
+- **Format**: an HTML body with `dir="rtl"`/`"ltr"`, plus a plain-text version, and no attachments.
+- **Abuse protection** (`src/app/api/send-report/route.ts`):
+  - server-side email validation (CR/LF and header characters are rejected);
+  - a 6 KB payload cap;
+  - a honeypot field;
+  - in-memory rate limits of 3 per IP per 10 minutes and 50 per hour overall (per server instance).
+- **Config**: `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend), plus an optional `APP_URL` for the "Open the app" link.
+  Without them the email form is hidden and the download still works.
+
 ## Data & privacy
 
 Progress is stored only in the browser (`localStorage`); there are no accounts and no analytics or tracking tools.

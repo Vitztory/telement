@@ -22,6 +22,7 @@ import {
 import { toneOf, useLabels } from "@/components/shared/labels";
 import { useAnalysis } from "@/state/userStore";
 import { DataPanel } from "./DataPanel";
+import { EmailReport } from "./EmailReport";
 import { ProfileReveal, hasSeenReveal } from "./ProfileReveal";
 import { RegionSwitch } from "@/components/region/RegionSwitch";
 import { RegionalOverviewSection } from "@/components/region/RegionalSections";
@@ -51,6 +52,7 @@ export function ProfileView() {
   const tRegion = useTranslations("Region");
   const tai = useTranslations("AI");
   const tData = useTranslations("Data");
+  const tReport = useTranslations("Report");
   const tp = useTranslations("pathways");
   const L = useLabels();
   const { layer } = useRegion();
@@ -336,6 +338,11 @@ export function ProfileView() {
               <RegionalOverviewSection layer={layer} ctx={profile.context} />
             )}
           </div>
+        </Disclosure>
+
+        <Disclosure title={tReport("cardTitle")} subtitle={tReport("cardSub")} icon={dot("bg-brand")}>
+          {/* Keyed to the saved profile: "Clear all data" remounts it and wipes any typed address. */}
+          <EmailReport key={state.createdAt} analysis={analysis} />
         </Disclosure>
 
         <Disclosure title={tData("title")} subtitle={t("sectionDataSub")} icon={dot("bg-ink-faint")}>

@@ -15,7 +15,7 @@
   },
   "Footer": {
     "disclaimer": "Element Compass is a tool for exploring and testing things in real life, not official advice or a decision made for you. Your results are hypotheses to test.",
-    "privacy": "Your answers, profile and experiments stay in this browser. No account, no tracking or advertising tools, and you can export or delete everything anytime."
+    "privacy": "Your answers, profile and experiments stay in this browser, unless you export them or choose to email yourself a report. No account, no tracking or advertising tools, and we never save your email address."
   },
   "Common": {
     "back": "Back",
@@ -260,7 +260,7 @@
   },
   "Data": {
     "title": "Your data",
-    "body": "Everything stays with you, in this browser: your answers, profile and experiments. There's no account, and while AI is off, none of your answers leave your device. You can export a file to back it up or move to another device, and delete everything anytime. One more thing: always check admissions, funding and eligibility details in official sources before you decide.",
+    "body": "Everything stays with you, in this browser: your answers, profile and experiments. There's no account, and while AI is off, none of your answers leave your device unless you choose to email yourself a report (we never save your email address). You can export a file to back it up or move to another device, and delete everything anytime. One more thing: always check admissions, funding and eligibility details in official sources before you decide.",
     "export": "Export profile (JSON)",
     "copySummary": "Copy text summary",
     "copied": "Copied!",
@@ -409,5 +409,36 @@
     "sortDemand": "Growing demand",
     "sortNote": "Sorting never changes your Element fit or hides a path.",
     "relatedPath": "Related path: {name}"
+  },
+  "Report": {
+    "subject": "Your Element Compass report",
+    "title": "Your Element Compass report",
+    "intro": "A first sketch to explore, not a label or a verdict. Treat it as a set of hunches to test in real life.",
+    "created": "Created {date}",
+    "whereTitle": "Where they meet",
+    "snapshotTitle": "Your Element snapshot",
+    "tryThis": "Try this for a week: {title}",
+    "marketContext": "Market pulse (context only): {demand}",
+    "aiNote": "If you created an AI reflection, it stays in the app and isn't included here.",
+    "verify": "Before you decide, check admissions, funding and eligibility in official sources. Element Compass is a tool for exploring, not official advice.",
+    "privacyEmail": "We didn't save your email address. It was used only to send this report.",
+    "privacyDownload": "This file was created on your device and wasn't sent anywhere.",
+    "openApp": "Open Element Compass",
+    "footer": "Element Compass · where what you're good at meets what you love",
+    "cardTitle": "Email or save my report",
+    "cardSub": "A clean summary of your Element and pathways",
+    "emailLabel": "Your email address",
+    "emailPlaceholder": "you@example.com",
+    "privacyLine": "Used only to send this report, never saved by us. It's passed to our email delivery service just to send this one message.",
+    "send": "Email my report",
+    "sending": "Sending…",
+    "sent": "Sent! Check your inbox, and your spam folder just in case.",
+    "invalid": "Please check the email address.",
+    "rateLimited": "Too many requests right now. Please try again in a few minutes.",
+    "unavailable": "Email isn't set up on this site yet. You can still download the report below.",
+    "error": "Something went wrong and the email wasn't sent. Please try again later.",
+    "download": "Download report (.html)",
+    "downloadHint": "Saves the same report on this device. Nothing is sent.",
+    "honeypotLabel": "Leave this field empty"
   }
 }
