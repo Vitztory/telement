@@ -11,6 +11,7 @@ import {
 import { CONTENT } from "@/content";
 import { profileRepository, STORAGE_KEY } from "@/services/storage";
 import { clearCachedInsights } from "@/services/ai/client";
+import { clearUiPrefs } from "./uiStore";
 
 /**
  * Tiny client-side store for the user's progress.
@@ -118,9 +119,11 @@ export const userActions = {
   replaceState(next: UserState) {
     update(() => next);
   },
+  /** "Clear all data": answers, experiments, check-ins, AI text and UI-only prefs (ticked steps, reveal seen). */
   clearAll() {
     profileRepository.clear();
     clearCachedInsights();
+    clearUiPrefs();
     cache = createEmptyState();
     emit();
   },

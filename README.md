@@ -167,5 +167,7 @@ and tailored steps for 1–2 curated experiments (Experiments). It never scores,
 
 ## Data & privacy
 
-Progress is stored only in the browser (`localStorage`). Users can export a JSON file (full state plus a readable
+Progress is stored only in the browser (`localStorage`); there are no accounts and no analytics or tracking tools.
+"Clear all data" removes everything the app stores: answers, experiments, check-ins, cached AI text, and the UI-only
+keys (ticked experiment steps, "reveal seen"). A test (`tests/clear-all.test.ts`) guards this. Users can export a JSON file (full state plus a readable
 snapshot of scores and pathways) and import it on another device.

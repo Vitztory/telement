@@ -3,10 +3,11 @@
 import { useCallback, useSyncExternalStore } from "react";
 
 /**
- * Small UI-only preferences (not part of the exported profile, never used for scoring).
- * Currently: which micro-experiment steps a person ticked off.
+ * Small UI-only preferences (not part of the exported profile, never used for scoring):
+ * which micro-experiment steps a person ticked off, and whether the profile reveal was seen.
  */
 const STEPS_KEY = "element-compass:ui:steps";
+export const REVEAL_SEEN_KEY = "element-compass:ui:revealSeen";
 type StepMap = Record<string, number[]>;
 
 const listeners = new Set<() => void>();
@@ -50,4 +51,16 @@ export function useStepChecks(experimentId: string) {
     [experimentId],
   );
   return { checked, toggle };
+}
+
+/** Removes every UI-only preference (used by "Clear all data"). */
+export function clearUiPrefs() {
+  try {
+    window.localStorage.removeItem(STEPS_KEY);
+    window.localStorage.removeItem(REVEAL_SEEN_KEY);
+  } catch {
+    /* storage blocked: nothing persisted */
+  }
+  cache = {};
+  listeners.forEach((l) => l());
 }

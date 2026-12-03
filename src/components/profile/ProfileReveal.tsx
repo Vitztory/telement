@@ -6,7 +6,9 @@ import type { DimensionScore } from "@/domain";
 import { Button, ConfidenceSample, SparkIcon, cx } from "@/components/ui";
 import { useLabels } from "@/components/shared/labels";
 
-export const REVEAL_SEEN_KEY = "element-compass:ui:revealSeen";
+import { REVEAL_SEEN_KEY } from "@/state/uiStore";
+
+export { REVEAL_SEEN_KEY };
 
 export function hasSeenReveal(): boolean {
   try {
