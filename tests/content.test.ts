@@ -52,24 +52,13 @@ describe("signal coverage", () => {
     : q.kind === "context" ? []
     : q.signals;
 
-  /**
-   * Known gaps, tracked deliberately: each must not shrink, and must be removed
-   * from this list once fixed (the test fails if a listed gap is already closed).
-   * - passion.environment: only flowMoments, causes and freeSaturday feed it (pre-existing).
-   */
   const MIN_SOURCES = 4;
-  const KNOWN_GAPS: Record<string, number> = { "passion.environment": 3 };
 
   it("gives every aptitude and passion at least 4 contributing questions", () => {
     for (const d of DIMENSIONS.filter((x) => x.quadrant === "aptitude" || x.quadrant === "passion")) {
       const sources = QUESTIONS.filter((q) => signalsOf(q).some((s) => s.dimension === d.id && s.weight > 0));
-      const msg = `${d.id} has ${sources.length} questions: ${sources.map((q) => q.id).join(", ")}`;
-      if (d.id in KNOWN_GAPS) {
-        expect(sources.length, msg).toBeGreaterThanOrEqual(KNOWN_GAPS[d.id]);
-        expect(sources.length, `${msg} (gap closed: remove it from KNOWN_GAPS)`).toBeLessThan(MIN_SOURCES);
-      } else {
-        expect(sources.length, msg).toBeGreaterThanOrEqual(MIN_SOURCES);
-      }
+      const msg = `${d.id} has only ${sources.length} questions: ${sources.map((q) => q.id).join(", ")}`;
+      expect(sources.length, msg).toBeGreaterThanOrEqual(MIN_SOURCES);
     }
   });
 

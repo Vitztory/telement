@@ -46,6 +46,9 @@
   "energyTinker": {
     "prompt": "Taking something apart to see how it works, then putting it back together"
   },
+  "energyOutdoors": {
+    "prompt": "Spending a day outdoors doing something hands-on, like gardening, caring for animals or a clean-up"
+  },
   "groupProject": {
     "prompt": "Your group gets a big school or club project, and the instructions are pretty unclear. What do you naturally do first?",
     "options": {

@@ -16,7 +16,7 @@ npm run build      # production build
 ## User flow
 
 1. **Welcome** (`/[locale]`): the idea in plain words, the four Element quadrants, how it works.
-2. **Discover** (`/discover`): 32 questions in 5 short chapters, saved automatically so people can resume later:
+2. **Discover** (`/discover`): 33 questions in 5 short chapters, saved automatically so people can resume later:
    flow moments → everyday scenarios → trade-offs → strength-spotting → mindset & context.
 3. **My Element** (`/profile`): four quadrant cards, plain-language patterns, confidence wording
    ("early hint", "emerging pattern", "clearer pattern"), "worth testing", gentle reframes for limiting beliefs,
@@ -39,7 +39,7 @@ src/
     state.ts           create / validate / export / import user state
   content/     THE METHODOLOGY DATA: edit without touching the engine
     dimensions.ts      8 aptitudes, 8 passions, 4 attitudes
-    questions/         32 diagnostic questions with weighted signals
+    questions/         33 diagnostic questions with weighted signals
     pathways.ts        14 clusters (10 core + 4 hybrid)
     experiments.ts     26 micro-experiments
     regions/           optional regional layers: global (empty) + Israel (il.ts)
@@ -84,7 +84,7 @@ Tuning knobs are kept in one place each: `SCORING` (`domain/scoring/profile.ts`)
   side B now signals organizing instead of business. Profiles saved before this re-score slightly differently,
   but only on business, science, curiosity, organizing and interpersonal.
 - **Coverage safeguard:** `tests/content.test.ts` requires every aptitude and passion to be fed by at least 4 questions.
-  Known gap: *Nature & climate* has 3 (tracked in `KNOWN_GAPS`; remove it once a fourth source is added).
+  `energyOutdoors` (chapter 1) was added so *Nature & climate* meets it too.
 
 ## Editing content
 

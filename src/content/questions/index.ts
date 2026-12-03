@@ -2,7 +2,7 @@ import type { Chapter, ChapterId, Question } from "@/domain";
 import { a, p, t } from "./helpers";
 
 /**
- * Diagnostic question bank (32 items in 5 chapters).
+ * Diagnostic question bank (33 items in 5 chapters).
  *
  * Each option carries small weighted signals (usually 1–3) toward Element
  * dimensions. Wording lives in messages/<locale>/questions.json under the
@@ -56,6 +56,7 @@ const flow: Question[] = [
   { id: "energyDesign", chapter: "flow", kind: "energy", signals: [a("visual", 2), a("creative", 1), p("artsCulture", 1)] },
   { id: "energyCare", chapter: "flow", kind: "energy", signals: [a("interpersonal", 2), p("healthWellbeing", 2)] },
   { id: "energyTinker", chapter: "flow", kind: "energy", signals: [a("handsOn", 2), a("technical", 2)] },
+  { id: "energyOutdoors", chapter: "flow", kind: "energy", signals: [p("environment", 2), a("handsOn", 1)] },
 ];
 
 // ---------------------------------------------------------------------------
