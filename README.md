@@ -130,13 +130,17 @@ An Opportunity / reality-check layer shown **next to** Element fit, never inside
 
 ## Design system
 
-Calm, warm base for reading; vibrant moments reserved for the Element.
+Indigo-Violet & Mint bento: crisp cool surfaces for reading, vibrant moments reserved for the Element.
 
 - **Tokens** live in `src/app/globals.css` as CSS variables with light and dark values (dark mode follows the
   device setting). Each quadrant has `soft` / base / `deep` shades: Aptitude (blue), Passion (coral),
   Attitude (amber), Opportunity (teal). `bg-lens` / `text-lens` is the Element gradient, used only for Element moments,
   with `text-on-lens` for text on it. All pairs pass WCAG AA (checked with axe in both modes).
-- **Type**: Plus Jakarta Sans (Latin) + Heebo (Hebrew; primary on Hebrew pages), via `next/font`.
+- **Type**: Plus Jakarta Sans (Latin) + Rubik (Hebrew; primary on Hebrew pages), via `next/font`, with tighter headings.
+- **Palette**: cool alabaster light (`#F8F9FC` / `#FFFFFF`) and midnight-slate dark (`#0E1017` / `#151924`) surfaces;
+  violet brand (`#4F46E5` / `#8B7CF8`) for actions and focus; a distinct bluer indigo for Aptitude (`#3B6CF0` / `#7EA2FF`);
+  mint (`#0D9488` / `#2DD4BF`, text shade `#0F766E`) for Opportunity and Market Pulse. Bento borders are `--line`
+  (slate-900/8, white/10); opaque `--track` is used for meters, progress and switches.
 - **Confidence is drawn, not just written**: dotted = early hint, dashed = emerging, solid = clearer
   (`ConfidenceBar`, `ConfidenceSample`, compass spokes).
 - **Primitives** (`src/components/ui`): Button (incl. `lens`), Card, Badge, Disclosure (drawer), Tabs (arrow keys follow

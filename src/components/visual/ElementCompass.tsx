@@ -54,7 +54,7 @@ function Spokes({ items, from, to, color, delay }: { items: CompassSpoke[]; from
         const [ex, ey] = pt(R0 + Math.max(0.06, s.score) * SPAN, angle);
         return (
           <g key={i}>
-            <line x1={sx} y1={sy} x2={tx} y2={ty} stroke="var(--line)" strokeWidth="5" strokeLinecap="round" />
+            <line x1={sx} y1={sy} x2={tx} y2={ty} stroke="var(--track)" strokeWidth="5" strokeLinecap="round" />
             <line
               x1={sx}
               y1={sy}
@@ -113,7 +113,7 @@ export function ElementCompass({
           <path d={wedge(270, 360)} fill="var(--passion-soft)" opacity=".7" />
           <path d={wedge(90, 180)} fill="var(--attitude-soft)" opacity=".7" />
           <path d={wedge(0, 90)} fill="var(--opportunity-soft)" opacity=".7" />
-          <circle cx={C} cy={C} r="152" fill="none" stroke="var(--line)" strokeWidth="1.5" />
+          <circle cx={C} cy={C} r="152" fill="none" stroke="var(--track)" strokeWidth="1.5" />
           <circle cx={C} cy={C} r={R0 + SPAN / 2} fill="none" stroke="var(--line)" strokeDasharray="2 6" strokeLinecap="round" />
           <line x1={C} y1="8" x2={C} y2="312" stroke="var(--line)" strokeWidth="1" />
           <line x1="8" y1={C} x2="312" y2={C} stroke="var(--line)" strokeWidth="1" />

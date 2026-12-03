@@ -93,11 +93,12 @@ export function ProfileReveal({
 
   return (
     <div data-reveal role="dialog" aria-modal="true" aria-label={t("label")} className="fixed inset-0 z-50 grid place-items-center bg-paper/85 p-4 backdrop-blur-md">
-      <div className="w-full max-w-md">
+      <div className="relative w-full max-w-md">
+        <div aria-hidden className="ambient-glow scale-125" />
         <div className="mb-3 flex items-center gap-3">
           <div className="flex flex-1 gap-1.5" aria-hidden>
             {cards.map((_, k) => (
-              <span key={k} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+              <span key={k} className="h-1.5 flex-1 overflow-hidden rounded-full bg-track">
                 <span className={cx("block h-full rounded-full bg-ink transition-all duration-500", k <= i ? "w-full" : "w-0")} />
               </span>
             ))}

@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { use } from "react";
-import { Badge, Card, Container, Eyebrow } from "@/components/ui";
+import { Badge, Container, Eyebrow } from "@/components/ui";
 import { HomeActions } from "@/components/home/HomeActions";
 import { ElementMark } from "@/components/visual/ElementMark";
 import { ElementCompass, type CompassData } from "@/components/visual/ElementCompass";
@@ -51,7 +51,6 @@ export default function HomePage({ params }: PageProps<"/[locale]">) {
     <div className="space-y-20 sm:space-y-28">
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute -top-24 start-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-brand/15 blur-3xl rtl:translate-x-1/2" />
         <Container className="relative grid items-center gap-10 md:grid-cols-[1.05fr_1fr]">
           <div className="animate-fade-up space-y-6 text-center md:text-start">
             <Eyebrow>{t("eyebrow")}</Eyebrow>
@@ -60,7 +59,8 @@ export default function HomePage({ params }: PageProps<"/[locale]">) {
             <HomeActions />
             <p className="text-sm text-ink-faint">{t("time")}</p>
           </div>
-          <div className="animate-fade-up [animation-delay:150ms]" role="img" aria-label={t("illustrationAlt")}>
+          <div className="relative animate-fade-up [animation-delay:150ms]" role="img" aria-label={t("illustrationAlt")}>
+            <div aria-hidden className="ambient-glow" />
             <ElementMark
               labels={{
                 aptitude: tq("aptitude.name"),
@@ -74,72 +74,72 @@ export default function HomePage({ params }: PageProps<"/[locale]">) {
         </Container>
       </section>
 
-      {/* Journey */}
+      {/* Bento: preview · journey */}
       <Container>
-        <h2 className="mb-6 text-center text-2xl font-bold sm:text-3xl">{t("journeyTitle")}</h2>
-        <ol className="grid gap-4 sm:grid-cols-3">
+        <h2 className="mb-5 text-2xl font-extrabold sm:text-3xl">{t("journeyTitle")}</h2>
+        <div className="grid gap-4 lg:grid-cols-12">
+          <article className="relative overflow-hidden rounded-card border border-line bg-card p-6 sm:p-8 lg:col-span-7 lg:row-span-3">
+            <div aria-hidden className="ambient-glow" />
+            <div className="relative grid items-center gap-6 sm:grid-cols-[1fr_1.1fr] lg:grid-cols-1 xl:grid-cols-[1fr_1.1fr]">
+              <ElementCompass
+                data={SAMPLE}
+                labels={{ aptitude: tq("aptitude.name"), passion: tq("passion.name"), attitude: tq("attitude.name"), opportunity: tq("opportunity.name") }}
+                description={t("previewTitle")}
+              />
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Eyebrow>{t("previewEyebrow")}</Eyebrow>
+                  <Badge>{t("previewExample")}</Badge>
+                </div>
+                <h3 className="text-2xl font-extrabold">{t("previewTitle")}</h3>
+                <blockquote className="border-s-4 border-brand ps-4 leading-relaxed text-ink-soft">
+                  {tp.rich("patternCore", { passion: td("passion.learningGrowth.name"), aptitude: td("aptitude.interpersonal.name"), b })}
+                </blockquote>
+                <div className="flex flex-wrap gap-2">
+                  <Badge tone="aptitude">{td("aptitude.interpersonal.name")}</Badge>
+                  <Badge tone="passion">{td("passion.learningGrowth.name")}</Badge>
+                  <Badge tone="opportunity">{tpath("uxResearch.name")}</Badge>
+                </div>
+                <p className="text-sm text-ink-faint">{t("previewNote")}</p>
+              </div>
+            </div>
+          </article>
           {[1, 2, 3].map((n) => (
-            <li key={n} className="relative rounded-card border border-line bg-card p-6 shadow-soft">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-lens text-sm font-extrabold text-on-lens">{n}</span>
-              <h3 className="mt-4 text-lg font-bold">{t(`journey${n}Title`)}</h3>
-              <p className="mt-1 text-ink-soft">{t(`journey${n}Body`)}</p>
-            </li>
+            <article key={n} className="flex gap-4 rounded-card border border-line bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-brand/30 lg:col-span-5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lens text-sm font-extrabold text-on-lens">{n}</span>
+              <div>
+                <h3 className="text-lg font-bold">{t(`journey${n}Title`)}</h3>
+                <p className="mt-0.5 text-ink-soft">{t(`journey${n}Body`)}</p>
+              </div>
+            </article>
           ))}
-        </ol>
-        <p className="mt-6 text-center text-ink-soft">
-          <span className="font-semibold text-ink">{t("principle1Title")}.</span> {t("principle1Body")}
-        </p>
-      </Container>
-
-      {/* Preview */}
-      <Container>
-        <Card className="grid items-center gap-8 overflow-hidden p-6 sm:p-10 md:grid-cols-[1fr_1.1fr]">
-          <ElementCompass
-            data={SAMPLE}
-            labels={{ aptitude: tq("aptitude.name"), passion: tq("passion.name"), attitude: tq("attitude.name"), opportunity: tq("opportunity.name") }}
-            description={t("previewTitle")}
-          />
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Eyebrow>{t("previewEyebrow")}</Eyebrow>
-              <Badge>{t("previewExample")}</Badge>
-            </div>
-            <h2 className="text-2xl font-bold sm:text-3xl">{t("previewTitle")}</h2>
-            <blockquote className="border-s-4 border-brand ps-4 text-lg leading-relaxed text-ink-soft">
-              {tp.rich("patternCore", { passion: td("passion.learningGrowth.name"), aptitude: td("aptitude.interpersonal.name"), b })}
-            </blockquote>
-            <div className="flex flex-wrap gap-2">
-              <Badge tone="aptitude">{td("aptitude.interpersonal.name")}</Badge>
-              <Badge tone="passion">{td("passion.learningGrowth.name")}</Badge>
-              <Badge tone="brand">{tpath("uxResearch.name")}</Badge>
-            </div>
-            <p className="text-sm text-ink-faint">{t("previewNote")}</p>
-          </div>
-        </Card>
-      </Container>
-
-      {/* The four pieces */}
-      <Container>
-        <h2 className="mb-6 text-center text-2xl font-bold sm:text-3xl">{t("principle2Title")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {quadrants.map((q) => (
-            <div key={q.id} className="rounded-card border border-line bg-card p-5 shadow-soft">
-              <span className={`block h-1.5 w-10 rounded-full ${q.color}`} aria-hidden />
-              <h3 className="mt-4 font-bold">{tq(`${q.id}.name`)}</h3>
-              <p className="text-sm font-medium text-ink-soft">{tq(`${q.id}.question`)}</p>
-              <p className="mt-2 text-sm text-ink-faint">{tq(`${q.id}.description`)}</p>
-            </div>
-          ))}
+          <p className="rounded-card border border-dashed border-brand/30 bg-brand-soft/50 p-5 text-ink-soft lg:col-span-12">
+            <span className="font-bold text-ink">{t("principle1Title")}.</span> {t("principle1Body")}
+          </p>
         </div>
       </Container>
 
+      {/* Bento: the four pieces · quote */}
       <Container>
-        <figure className="mx-auto max-w-2xl text-center">
-          <blockquote className="text-xl font-medium leading-relaxed sm:text-2xl">
-            <span className="text-lens">{t("quote")}</span>
-          </blockquote>
-          <figcaption className="mt-3 text-sm font-semibold text-ink-soft">{t("quoteAuthor")}</figcaption>
-        </figure>
+        <h2 className="mb-5 text-2xl font-extrabold sm:text-3xl">{t("principle2Title")}</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+          {quadrants.map((q) => (
+            <article key={q.id} className="rounded-card border border-line bg-card p-5 transition-all hover:-translate-y-0.5 hover:border-brand/30 lg:col-span-3">
+              <span className={`block h-1.5 w-10 rounded-full ${q.color}`} aria-hidden />
+              <h3 className="mt-4 text-lg font-bold">{tq(`${q.id}.name`)}</h3>
+              <p className="text-sm font-semibold text-ink-soft">{tq(`${q.id}.question`)}</p>
+              <p className="mt-2 text-sm text-ink-faint">{tq(`${q.id}.description`)}</p>
+            </article>
+          ))}
+          <figure className="relative overflow-hidden rounded-card bg-lens p-[2px] sm:col-span-2 lg:col-span-12">
+            <div className="rounded-[calc(var(--radius-card)-2px)] bg-card px-6 py-10 text-center sm:px-12">
+              <blockquote className="mx-auto max-w-2xl text-xl font-semibold leading-relaxed sm:text-2xl">
+                <span className="text-lens">{t("quote")}</span>
+              </blockquote>
+              <figcaption className="mt-3 text-sm font-semibold text-ink-soft">{t("quoteAuthor")}</figcaption>
+            </div>
+          </figure>
+        </div>
       </Container>
     </div>
   );

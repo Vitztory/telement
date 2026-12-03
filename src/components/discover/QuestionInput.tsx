@@ -154,10 +154,10 @@ function OptionTile({
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        "group flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-start transition-all duration-200",
+        "group flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-start transition-all duration-200 active:scale-[0.99]",
         selected
-          ? "-translate-y-0.5 border-brand bg-brand-soft shadow-lift"
-          : "border-line bg-card shadow-soft hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lift active:translate-y-0",
+          ? "border-brand bg-brand-soft shadow-lift"
+          : "border-line bg-card hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lift active:translate-y-0",
         disabled && "opacity-40 hover:translate-y-0 hover:shadow-soft",
       )}
     >
@@ -201,7 +201,7 @@ function EnergyBattery({ value, onChange }: { value?: number; onChange: (v: Five
     <fieldset>
       <legend className="mb-4 text-sm font-medium text-ink-soft">{t("label")}</legend>
       <div className="flex items-center gap-1.5">
-        <div role="radiogroup" aria-label={t("label")} onKeyDown={onKey} className="grid flex-1 grid-cols-5 gap-1.5 rounded-2xl border-2 border-line bg-card p-1.5 shadow-soft">
+        <div role="radiogroup" aria-label={t("label")} onKeyDown={onKey} className="grid flex-1 grid-cols-5 gap-1.5 rounded-xl border-2 border-line bg-card p-1.5">
           {FIVE.map((p) => {
             const on = value !== undefined && p <= value;
             return (
@@ -215,14 +215,14 @@ function EnergyBattery({ value, onChange }: { value?: number; onChange: (v: Five
                 onClick={() => onChange(p)}
                 className={cx(
                   "h-14 rounded-xl transition-all duration-300 sm:h-16",
-                  on ? cx(fills[(value ?? 1) - 1], "shadow-soft") : "bg-sunken hover:bg-line",
+                  on ? cx(fills[(value ?? 1) - 1], "shadow-soft") : "bg-sunken hover:bg-track",
                   value === p && "ring-2 ring-brand ring-offset-2 ring-offset-card",
                 )}
               />
             );
           })}
         </div>
-        <span aria-hidden className="h-6 w-2 rounded-e-md bg-line" />
+        <span aria-hidden className="h-6 w-2 rounded-e-md bg-track" />
       </div>
       <div className="mt-3 flex items-start justify-between gap-3 text-sm">
         <span className="text-ink-faint">{t("1")}</span>
@@ -252,8 +252,8 @@ function AgreementScale({ value, onChange }: { value?: number; onChange: (v: Fiv
             tabIndex={value === p || (value === undefined && p === 3) ? 0 : -1}
             onClick={() => onChange(p)}
             className={cx(
-              "flex min-h-14 items-center gap-3 rounded-2xl border-2 px-4 text-start text-sm font-semibold transition-all sm:flex-col sm:justify-center sm:gap-2 sm:px-2 sm:py-3 sm:text-center",
-              value === p ? "-translate-y-0.5 border-brand bg-brand-soft shadow-lift" : "border-line bg-card shadow-soft hover:-translate-y-0.5 hover:border-brand/40",
+              "flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 text-start text-sm font-semibold transition-all active:scale-[0.99] sm:flex-col sm:justify-center sm:gap-2 sm:px-2 sm:py-3 sm:text-center",
+              value === p ? "-translate-y-0.5 border-brand bg-brand-soft shadow-lift" : "border-line bg-card hover:-translate-y-0.5 hover:border-brand/40",
             )}
           >
             <span aria-hidden className={cx("rounded-full transition-all", value === p ? "bg-brand" : "bg-brand/25")} style={{ width: 6 + p * 3.5, height: 6 + p * 3.5 }} />
@@ -275,8 +275,8 @@ function TradeoffBalance({ a, b, value, onChange }: { a: string; b: string; valu
   const label = (l: Lean) => (l === 0 ? t("equal") : `${Math.abs(l) === 2 ? t("strong") : t("lean")}: ${l < 0 ? a : b}`);
   const side = (active: boolean) =>
     cx(
-      "flex min-h-24 items-center rounded-2xl border-2 p-4 text-base font-bold leading-snug transition-all duration-300",
-      active ? "-translate-y-1 border-brand bg-brand-soft shadow-lift" : "border-line bg-card shadow-soft hover:border-brand/40",
+      "flex min-h-24 items-center rounded-xl border-2 p-4 text-base font-bold leading-snug transition-all duration-300 active:scale-[0.99]",
+      active ? "-translate-y-1 border-brand bg-brand-soft shadow-lift" : "border-line bg-card hover:border-brand/40",
     );
   return (
     <fieldset>

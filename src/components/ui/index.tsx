@@ -26,14 +26,14 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "lens";
 const variants: Record<Variant, string> = {
   primary: "bg-brand text-on-brand shadow-soft hover:shadow-lift hover:-translate-y-px",
   lens: "bg-lens text-on-lens shadow-lift hover:-translate-y-px hover:brightness-105",
-  secondary: "bg-card text-ink border border-line shadow-soft hover:border-brand/40 hover:-translate-y-px",
+  secondary: "bg-card text-ink border border-line hover:border-brand/40 hover:bg-brand-soft/40 hover:-translate-y-px",
   ghost: "text-ink-soft hover:text-ink hover:bg-sunken",
   danger: "text-danger border border-danger/30 hover:bg-danger/10",
 };
 
 export function buttonClass(variant: Variant = "primary", size: "md" | "lg" | "sm" = "md") {
   return cx(
-    "inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40",
+    "inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 active:translate-y-0 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-40",
     size === "lg" ? "min-h-12 px-7 text-base" : size === "sm" ? "min-h-9 px-3.5 text-sm" : "min-h-11 px-5 text-sm",
     variants[variant],
   );
@@ -53,7 +53,7 @@ export function Button({
 // ---------------------------------------------------------------------------
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cx("rounded-card border border-line bg-card p-5 shadow-soft sm:p-7", className)} {...props} />;
+  return <div className={cx("rounded-card border border-line bg-card p-5 sm:p-7", className)} {...props} />;
 }
 
 export type Tone = "aptitude" | "passion" | "attitude" | "opportunity" | "brand" | "neutral";
@@ -119,7 +119,7 @@ export function ConfidenceBar({ value, level, tone, label }: { value: number; le
   return (
     <div role="meter" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="relative h-3 w-full">
       <svg className="absolute inset-0 h-full w-full flip-rtl" preserveAspectRatio="none" viewBox="0 0 100 12" aria-hidden>
-        <line x1="2" y1="6" x2="98" y2="6" stroke="var(--line)" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+        <line x1="2" y1="6" x2="98" y2="6" stroke="var(--track)" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
         <line
           x1="2"
           y1="6"
@@ -150,7 +150,7 @@ export function ConfidenceSample({ level, tone = "brand" }: { level: ConfidenceL
 export function Meter({ value, tone = "brand", label }: { value: number; tone?: Tone; label: string }) {
   const pct = Math.round(Math.min(1, Math.max(0, value)) * 100);
   return (
-    <div role="meter" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-sunken">
+    <div role="meter" aria-label={label} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} className="h-2 w-full overflow-hidden rounded-full bg-track">
       <div className={cx("h-full rounded-full transition-all duration-700", tone === "brand" ? "bg-lens" : toneDot[tone])} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -163,7 +163,7 @@ export function ProgressRing({ value, size = 44, label, children }: { value: num
   return (
     <div className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }} role={label ? "img" : undefined} aria-label={label}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="5" />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--track)" strokeWidth="5" />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -203,8 +203,8 @@ export function Disclosure({
   children: ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className={cx("group rounded-card border border-line bg-card shadow-soft", className)}>
-      <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-card px-5 py-4 transition-colors hover:bg-sunken/60 sm:px-6">
+    <details open={defaultOpen} className={cx("group rounded-card border border-line bg-card transition-colors open:border-brand/25", className)}>
+      <summary className="flex min-h-14 cursor-pointer items-center gap-3 rounded-card px-5 py-4 transition-colors hover:bg-sunken/70 active:scale-[0.995] sm:px-6">
         {icon}
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-semibold">{title}</h2>
@@ -250,7 +250,7 @@ export function Tabs({
 
   return (
     <div className={className}>
-      <div role="tablist" aria-label={label} onKeyDown={onKey} className="-mx-1 flex gap-1 overflow-x-auto rounded-full bg-sunken p-1">
+      <div role="tablist" aria-label={label} onKeyDown={onKey} className="flex gap-1 overflow-x-auto rounded-xl border border-line bg-sunken p-1">
         {tabs.map((t, i) => {
           const selected = t.id === current.id;
           return (
@@ -267,8 +267,8 @@ export function Tabs({
               tabIndex={selected ? 0 : -1}
               onClick={() => setActive(t.id)}
               className={cx(
-                "min-h-10 flex-1 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-all",
-                selected ? "bg-card text-ink shadow-soft" : "text-ink-soft hover:text-ink",
+                "min-h-10 flex-1 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-all active:scale-[0.99]",
+                selected ? "bg-card text-brand shadow-soft ring-1 ring-line" : "text-ink-soft hover:bg-card/60 hover:text-ink",
               )}
             >
               {t.label}

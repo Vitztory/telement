@@ -36,7 +36,7 @@ export function AIConsentToggle({ className }: { className?: string }) {
           aria-checked={on}
           aria-labelledby="ai-toggle-label"
           onClick={() => userActions.setAIConsent(!on)}
-          className={cx("relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300", on ? "bg-lens" : "bg-line")}
+          className={cx("relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300", on ? "bg-lens" : "bg-track")}
         >
           <span aria-hidden className={cx("absolute top-1 h-6 w-6 rounded-full bg-white shadow-soft transition-all duration-300", on ? "start-7" : "start-1")} />
         </button>

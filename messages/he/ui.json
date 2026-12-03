@@ -174,7 +174,11 @@
     "sectionSituationSub": "זמן, תקציב, אזור ואפשרויות מקומיות",
     "sectionData": "המידע שלך",
     "sectionDataSub": "ייצוא, ייבוא או מחיקה",
-    "replayReveal": "לצפות שוב בחשיפה"
+    "replayReveal": "לצפות שוב בחשיפה",
+    "statsTitle": "במבט מהיר",
+    "statAnswered": "שאלות נענו מתוך {total}",
+    "statExperiments": "בדיקות אחרי התנסות",
+    "statTested": "דפוסים שנבדקו בעולם האמיתי"
   },
   "Pathways": {
     "title": "כיוונים לחקור",

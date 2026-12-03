@@ -174,7 +174,11 @@
     "sectionSituationSub": "Time, budget, region and local options",
     "sectionData": "Your data",
     "sectionDataSub": "Export, import or clear",
-    "replayReveal": "Replay the reveal"
+    "replayReveal": "Replay the reveal",
+    "statsTitle": "At a glance",
+    "statAnswered": "of {total} questions answered",
+    "statExperiments": "experiment check-ins",
+    "statTested": "patterns tested in real life"
   },
   "Pathways": {
     "title": "Pathways to explore",

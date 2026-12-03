@@ -13,72 +13,83 @@
  */
 
 :root {
-  --paper: #faf7f2;
+  /* Surfaces: cool alabaster */
+  --paper: #f8f9fc;
   --card: #ffffff;
-  --sunken: #f3eee6;
-  --line: #e6dfd3;
-  --ink: #1d2330;
-  --ink-soft: #545b6a;
-  --ink-faint: #656b79;
-  --brand: #5442d6;
-  --brand-soft: #ece9fd;
+  --sunken: #f1f3f9;
+  --line: rgb(15 23 42 / 0.08);      /* bento border (slate-900/8) */
+  --track: #dde1ec;                  /* opaque tracks, meters, switch-off */
+  --ink: #0f172a;
+  --ink-soft: #475069;
+  --ink-faint: #5b647a;              /* 5.6:1 on paper */
+  /* Brand: indigo-violet (actions, focus) */
+  --brand: #4f46e5;
+  --brand-soft: #eef0ff;
   --on-brand: #ffffff;
   --on-lens: #ffffff;
-  --aptitude: #3164d4;
-  --aptitude-soft: #e6eefc;
-  --aptitude-deep: #1f4497;
-  --passion: #df4e66;
-  --passion-soft: #fde8eb;
-  --passion-deep: #9f2a40;
-  --attitude: #c27a0e;
-  --attitude-soft: #fbf0dc;
-  --attitude-deep: #7f4f07;
-  --opportunity: #0f8c7a;
-  --opportunity-soft: #dcf3ee;
-  --opportunity-deep: #0a5e52;
+  /* Element quadrants */
+  --aptitude: #3b6cf0;               /* bluer indigo, distinct from brand */
+  --aptitude-soft: #e8efff;
+  --aptitude-deep: #1e40af;
+  --passion: #dc4a62;                /* energy coral */
+  --passion-soft: #fdeaee;
+  --passion-deep: #9f1d3a;
+  --attitude: #d97706;
+  --attitude-soft: #fdf3e2;
+  --attitude-deep: #92400e;
+  --opportunity: #0d9488;            /* mint: market & growth */
+  --opportunity-soft: #e6faf6;
+  --opportunity-deep: #0f766e;       /* 5.2:1 text on paper */
   --danger: #b42318;
-  --shadow-color: 30 25 15;
+  --shadow-color: 30 27 75;          /* indigo-tinted shadows */
+  --glow-brand: rgb(79 70 229 / 0.16);
+  --glow-mint: rgb(13 148 136 / 0.14);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #111318;
-    --card: #1a1d25;
-    --sunken: #222632;
-    --line: #2f3442;
-    --ink: #eceae6;
-    --ink-soft: #b0b4be;
-    --ink-faint: #858a96;
-    --brand: #9488ff;
-    --brand-soft: #27244a;
-    --on-brand: #12121c;
-    --on-lens: #12121c;
-    --aptitude: #6f96f2;
-    --aptitude-soft: #1b2640;
-    --aptitude-deep: #b3c9fb;
-    --passion: #f17b8e;
-    --passion-soft: #3a1d25;
-    --passion-deep: #fbbac4;
-    --attitude: #e3a540;
-    --attitude-soft: #34281a;
-    --attitude-deep: #f5d396;
-    --opportunity: #3cc4af;
-    --opportunity-soft: #142f2b;
-    --opportunity-deep: #9ae6d9;
+    /* Surfaces: deep midnight slate */
+    --paper: #0e1017;
+    --card: #151924;
+    --sunken: #1b2030;
+    --line: rgb(255 255 255 / 0.1);
+    --track: #2a3044;
+    --ink: #e8eaf2;
+    --ink-soft: #a9b0c4;
+    --ink-faint: #8a93a8;            /* 5.7:1 on card */
+    --brand: #8b7cf8;                /* #7C6CF6 lifted to pass AA as small text on cards */
+    --brand-soft: #23214a;
+    --on-brand: #0e1017;
+    --on-lens: #0e1017;
+    --aptitude: #7ea2ff;
+    --aptitude-soft: #18223f;
+    --aptitude-deep: #c4d3ff;
+    --passion: #ff7a90;
+    --passion-soft: #3a1a24;
+    --passion-deep: #ffc2cc;
+    --attitude: #f5b04a;
+    --attitude-soft: #33270f;
+    --attitude-deep: #fbd99b;
+    --opportunity: #2dd4bf;
+    --opportunity-soft: #0f2e2c;
+    --opportunity-deep: #99f6e4;
     --danger: #ff8a80;
     --shadow-color: 0 0 0;
+    --glow-brand: rgb(124 108 246 / 0.22);
+    --glow-mint: rgb(45 212 191 / 0.14);
     color-scheme: dark;
   }
 }
 
 @theme inline {
-  --font-sans: var(--font-jakarta), var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
 
   --color-paper: var(--paper);
   --color-card: var(--card);
   --color-sunken: var(--sunken);
   --color-line: var(--line);
+  --color-track: var(--track);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-ink-faint: var(--ink-faint);
@@ -100,10 +111,10 @@
   --color-opportunity-deep: var(--opportunity-deep);
   --color-danger: var(--danger);
 
-  --radius-card: 1.5rem;
+  --radius-card: 1.25rem;
 
-  --shadow-soft: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 4px 16px -6px rgb(var(--shadow-color) / 0.1);
-  --shadow-lift: 0 2px 4px rgb(var(--shadow-color) / 0.06), 0 14px 32px -12px rgb(var(--shadow-color) / 0.22);
+  --shadow-soft: 0 1px 2px rgb(var(--shadow-color) / 0.04);
+  --shadow-lift: 0 1px 2px rgb(var(--shadow-color) / 0.06), 0 12px 28px -14px rgb(var(--shadow-color) / 0.28);
 
   --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-slide-forward: slide-forward 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -166,15 +177,28 @@ body {
 
 /* Hebrew reads best with Heebo first and a touch more line height. */
 :lang(he) body {
-  font-family: var(--font-heebo), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-rubik), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   line-height: 1.7;
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.015em;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
   text-wrap: balance;
 }
-:lang(he) h1, :lang(he) h2, :lang(he) h3 { letter-spacing: 0; }
+:lang(he) h1, :lang(he) h2, :lang(he) h3 { letter-spacing: 0; line-height: 1.25; }
+
+/* Soft ambient glows behind Element moments (compass, reveal). Decorative only. */
+.ambient-glow {
+  position: absolute;
+  inset: -10%;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 30% 35%, var(--glow-brand), transparent 70%),
+    radial-gradient(38% 40% at 72% 70%, var(--glow-mint), transparent 70%);
+  filter: blur(8px);
+}
+[dir="rtl"] .ambient-glow { transform: scaleX(-1); }
 
 p { text-wrap: pretty; }
 

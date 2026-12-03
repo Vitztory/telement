@@ -15,7 +15,6 @@ import {
   Disclosure,
   Eyebrow,
   ProgressRing,
-  SectionTitle,
   SparkIcon,
   buttonClass,
   cx,
@@ -130,15 +129,17 @@ export function ProfileView() {
         )}
       </header>
 
-      {/* Hero: compass + insight */}
-      <section className="grid gap-5 lg:grid-cols-[1fr_1.1fr]">
-        <Card className="flex flex-col justify-between gap-6">
+      {/* Bento: compass · insight · worth testing · at a glance */}
+      <section className="grid gap-4 lg:grid-cols-12">
+        <Card className="relative flex flex-col justify-center gap-8 overflow-hidden lg:col-span-5 lg:row-span-2">
+          <div aria-hidden className="ambient-glow" />
           <ElementCompass
+            className="relative lg:max-w-md"
             data={compass}
             labels={{ aptitude: tdq("aptitude.name"), passion: tdq("passion.name"), attitude: tdq("attitude.name"), opportunity: tdq("opportunity.name") }}
             description={t("compassDescription", { aptitude: L.dimension(topA.dimension), passion: L.dimension(topP.dimension) })}
           />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-soft">
+          <div className="relative flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-ink-soft">
             <span>{t("compassLegend")}</span>
             {(["hint", "emerging", "clearer"] as const).map((l) => (
               <span key={l} className="inline-flex items-center gap-1.5">
@@ -148,7 +149,7 @@ export function ProfileView() {
           </div>
         </Card>
 
-        <div className="rounded-card bg-lens p-[2px] shadow-lift">
+        <div className="rounded-card bg-lens p-[2px] shadow-lift lg:col-span-7">
           <div className="flex h-full flex-col gap-5 rounded-[calc(var(--radius-card)-2px)] bg-card p-6 sm:p-8" aria-busy={ai.status === "loading"}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Eyebrow>{t("lensTitle")}</Eyebrow>
@@ -191,24 +192,48 @@ export function ProfileView() {
             <AIConsentToggle className="mt-auto" />
           </div>
         </div>
-      </section>
 
-      {/* Worth testing: always visible, it's the bridge to action */}
-      {patterns.worthTesting.length > 0 && (
-        <section className="rounded-card border border-dashed border-brand/40 bg-brand-soft/40 p-6">
-          <SectionTitle title={t("worthTestingTitle")} body={t("worthTestingBody")} />
-          <div className="flex flex-wrap items-center gap-2">
-            {patterns.worthTesting.map((s) => (
-              <Badge key={s.dimension} tone={toneOf(s.dimension)} className="px-3 py-1.5 text-sm">
-                {L.dimension(s.dimension)}
-              </Badge>
-            ))}
-            <Link href="/pathways" className={cx(buttonClass("primary", "sm"), "ms-auto")}>
+        {patterns.worthTesting.length > 0 && (
+          <section className="rounded-card border border-dashed border-brand/40 bg-brand-soft/50 p-5 sm:p-6 lg:col-span-4">
+            <h2 className="text-lg font-bold">{t("worthTestingTitle")}</h2>
+            <p className="mt-1 text-sm text-ink-soft">{t("worthTestingBody")}</p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {patterns.worthTesting.map((s) => (
+                <Badge key={s.dimension} tone={toneOf(s.dimension)} className="px-3 py-1.5 text-sm">
+                  {L.dimension(s.dimension)}
+                </Badge>
+              ))}
+            </div>
+            <Link href="/pathways" className={cx(buttonClass("primary", "sm"), "mt-4")}>
               {t("toPathways")} <ArrowIcon />
             </Link>
-          </div>
+          </section>
+        )}
+
+        <section className={cx("rounded-card border border-line bg-card p-5 sm:p-6", patterns.worthTesting.length > 0 ? "lg:col-span-3" : "lg:col-span-7")}>
+          <h2 className="text-lg font-bold">{t("statsTitle")}</h2>
+          <ul className="mt-4 space-y-3">
+            <li className="flex items-center gap-3">
+              <ProgressRing value={answered / QUESTIONS.length} size={40}>
+                {answered}
+              </ProgressRing>
+              <span className="text-sm text-ink-soft">{t("statAnswered", { total: QUESTIONS.length })}</span>
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-opportunity-soft text-sm font-bold text-opportunity-deep">
+                {state.checkIns.length}
+              </span>
+              <span className="text-sm text-ink-soft">{t("statExperiments")}</span>
+            </li>
+            <li className="flex items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">
+                {Object.values(profile.scores).filter((x) => x.testedInRealWorld).length}
+              </span>
+              <span className="text-sm text-ink-soft">{t("statTested")}</span>
+            </li>
+          </ul>
         </section>
-      )}
+      </section>
 
       {/* Progressive disclosure */}
       <section className="space-y-3">

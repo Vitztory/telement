@@ -32,7 +32,7 @@ export function ElementMark({
 
         {/* compass ring */}
         <g className="origin-center animate-spin-slow" style={{ transformBox: "view-box", transformOrigin: "200px 150px" }}>
-          <circle cx="200" cy="150" r="140" fill="none" stroke="var(--line)" strokeWidth="1.5" strokeDasharray="2 7" strokeLinecap="round" />
+          <circle cx="200" cy="150" r="140" fill="none" stroke="var(--track)" strokeWidth="1.5" strokeDasharray="2 7" strokeLinecap="round" />
           <circle cx="200" cy="10" r="3" fill="var(--ink-faint)" />
           <circle cx="200" cy="290" r="3" fill="var(--ink-faint)" />
         </g>

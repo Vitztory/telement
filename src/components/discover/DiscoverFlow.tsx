@@ -79,7 +79,7 @@ function Flow({ state }: { state: UserState }) {
           {CHAPTERS.map((ch, i) => {
             const fill = i < chapterIdx ? 1 : i === chapterIdx && step.type === "question" ? (step.indexInChapter + 1) / step.chapterSize : 0;
             return (
-              <div key={ch.id} className="h-2 flex-1 overflow-hidden rounded-full bg-line">
+              <div key={ch.id} className="h-2 flex-1 overflow-hidden rounded-full bg-track">
                 <div className="h-full rounded-full bg-lens transition-all duration-500" style={{ width: `${fill * 100}%` }} />
               </div>
             );
