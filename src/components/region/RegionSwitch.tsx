@@ -13,7 +13,7 @@ export function RegionSwitch({ className }: { className?: string }) {
   return (
     <div className={cx("flex flex-wrap items-center gap-2 text-sm", className)}>
       <span className="text-ink-soft" id="region-switch-label">{t("label")}</span>
-      <div role="radiogroup" aria-labelledby="region-switch-label" className="inline-flex rounded-full border border-line bg-card p-0.5">
+      <div role="radiogroup" aria-labelledby="region-switch-label" className="inline-flex rounded-full border border-line bg-card p-1 shadow-soft">
         {REGION_IDS.map((id) => (
           <button
             key={id}
@@ -22,8 +22,8 @@ export function RegionSwitch({ className }: { className?: string }) {
             aria-checked={regionId === id}
             onClick={() => setRegion(id)}
             className={cx(
-              "rounded-full px-3 py-1 transition-colors",
-              regionId === id ? "bg-opportunity text-white" : "text-ink-soft hover:text-ink",
+              "min-h-9 rounded-full px-4 font-semibold transition-colors",
+              regionId === id ? "bg-opportunity-soft text-opportunity-deep" : "text-ink-soft hover:text-ink",
             )}
           >
             {t(`names.${id}`)}

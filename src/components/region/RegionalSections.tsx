@@ -12,9 +12,15 @@ import {
   type TransitionFramework,
   type UserContext,
 } from "@/domain";
-import { Badge } from "@/components/ui";
+import { Badge, ChevronIcon } from "@/components/ui";
 
-/** Regional context inside a pathway card ("In Israel"). Optional and collapsible. */
+/** Count of regional items for a pathway (used to decide whether to show the "In Israel" tab). */
+export function regionalCount(clusterId: string, layer: RegionalLayer, ctx: UserContext) {
+  const { tracks, funding, steps } = regionalContextFor(clusterId, layer, ctx);
+  return tracks.length + funding.length + steps.length;
+}
+
+/** Regional context for one pathway ("In Israel"), as three small drawers. */
 export function RegionalPathwaySection({ clusterId, layer, ctx }: { clusterId: string; layer: RegionalLayer; ctx: UserContext }) {
   const t = useTranslations("Region");
   const tr = useTranslations(`regions.${layer.id}`);
@@ -22,54 +28,54 @@ export function RegionalPathwaySection({ clusterId, layer, ctx }: { clusterId: s
   if (!tracks.length && !funding.length && !steps.length) return null;
 
   return (
-    <details className="group rounded-xl border border-opportunity/30 bg-opportunity-soft/30 p-4">
-      <summary className="cursor-pointer list-none font-medium text-opportunity marker:hidden">
-        <span className="inline-block transition-transform group-open:rotate-90 flip-rtl" aria-hidden>▸</span> {t("sectionTitle")}
-        <span className="ms-2 text-xs font-normal text-ink-soft">
-          {tracks.length + funding.length + steps.length}
-        </span>
+    <div className="space-y-3">
+      <p className="text-sm text-ink-soft">{t("sectionIntro")}</p>
+      {tracks.length > 0 && (
+        <SubDrawer title={t("tracksTitle")} count={tracks.length} defaultOpen>
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {tracks.map((track) => (
+              <TrackItem key={track.id} track={track} layerId={layer.id} ctx={ctx} />
+            ))}
+          </ul>
+        </SubDrawer>
+      )}
+      {funding.length > 0 && (
+        <SubDrawer title={t("fundingTitle")} count={funding.length}>
+          <ul className="space-y-2">
+            {funding.map((f) => (
+              <FundingItem key={f.id} item={f} layerId={layer.id} ctx={ctx} />
+            ))}
+          </ul>
+        </SubDrawer>
+      )}
+      {steps.length > 0 && (
+        <SubDrawer title={t("stepsTitle")} count={steps.length}>
+          <ul className="space-y-2">
+            {steps.map((s) => (
+              <li key={s.id} className="flex items-start gap-3 rounded-2xl bg-card p-3 text-sm">
+                <Badge tone="opportunity" className="mt-0.5 shrink-0">
+                  {t(`cost.${s.cost}`)}
+                </Badge>
+                <span>{tr(`steps.${s.id}`)}</span>
+              </li>
+            ))}
+          </ul>
+        </SubDrawer>
+      )}
+      <VerifyNote layer={layer} />
+    </div>
+  );
+}
+
+function SubDrawer({ title, count, defaultOpen, children }: { title: string; count: number; defaultOpen?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={defaultOpen} className="group rounded-2xl border border-opportunity/25 bg-opportunity-soft/40">
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 text-sm font-bold">
+        <span className="flex-1">{title}</span>
+        <span className="rounded-full bg-card px-2 py-0.5 text-xs text-ink-soft">{count}</span>
+        <ChevronIcon className="text-ink-faint transition-transform group-open:rotate-180" />
       </summary>
-      <div className="mt-3 space-y-5">
-        <p className="text-sm text-ink-soft">{t("sectionIntro")}</p>
-
-        {tracks.length > 0 && (
-          <div>
-            <h5 className="mb-2 text-sm font-semibold">{t("tracksTitle")}</h5>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {tracks.map((track) => (
-                <TrackItem key={track.id} track={track} layerId={layer.id} ctx={ctx} />
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {funding.length > 0 && (
-          <div>
-            <h5 className="mb-2 text-sm font-semibold">{t("fundingTitle")}</h5>
-            <ul className="space-y-2">
-              {funding.map((f) => (
-                <FundingItem key={f.id} item={f} layerId={layer.id} ctx={ctx} />
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {steps.length > 0 && (
-          <div>
-            <h5 className="mb-2 text-sm font-semibold">{t("stepsTitle")}</h5>
-            <ul className="space-y-2">
-              {steps.map((s) => (
-                <li key={s.id} className="flex items-start gap-2 text-sm">
-                  <Badge className="mt-0.5 shrink-0">{t(`cost.${s.cost}`)}</Badge>
-                  <span>{tr(`steps.${s.id}`)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <VerifyNote layer={layer} />
-      </div>
+      <div className="px-3 pb-3">{children}</div>
     </details>
   );
 }
@@ -103,7 +109,7 @@ export function RegionalOverviewSection({ layer, ctx }: { layer: RegionalLayer; 
             type="button"
             aria-expanded={showAll}
             onClick={() => setShowAll((v) => !v)}
-            className="mt-3 text-sm font-medium text-opportunity underline underline-offset-4"
+            className="mt-3 min-h-11 text-sm font-semibold text-opportunity-deep underline underline-offset-4"
           >
             {showAll ? t("showLess") : t("showMore", { count: hidden })}
           </button>
@@ -128,12 +134,12 @@ function TrackItem({ track, layerId, ctx }: { track: RegionalTrack; layerId: str
   const t = useTranslations("Region");
   const tr = useTranslations(`regions.${layerId}.tracks.${track.id}`);
   return (
-    <li className="flex flex-col gap-2 rounded-xl bg-card p-3">
+    <li className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4">
       <div className="flex flex-wrap gap-1">
         <Badge tone="opportunity">{t(`kind.${track.kind}`)}</Badge>
         {matchesStage(track, ctx) && <Badge tone="brand">{t("forYourStage")}</Badge>}
       </div>
-      <h6 className="font-medium">{tr("name")}</h6>
+      <h4 className="font-semibold">{tr("name")}</h4>
       <p className="text-sm text-ink-soft">{tr("description")}</p>
       <p className="text-xs text-ink-soft">
         <span className="font-medium">{t("examples")}: </span>
@@ -153,7 +159,7 @@ function FundingItem({ item, layerId, ctx }: { item: FundingAvenue; layerId: str
   const t = useTranslations("Region");
   const tr = useTranslations(`regions.${layerId}.funding.${item.id}`);
   return (
-    <li className="rounded-xl bg-card p-3 text-sm">
+    <li className="rounded-2xl border border-line bg-card p-4 text-sm">
       <div className="mb-1 flex flex-wrap items-center gap-1">
         <span className="me-1 font-medium">{tr("name")}</span>
         <Badge tone="attitude">{t(`fundingCategory.${item.category}`)}</Badge>
@@ -170,7 +176,7 @@ function FrameworkItem({ item, layerId, ctx }: { item: TransitionFramework; laye
   const t = useTranslations("Region");
   const tr = useTranslations(`regions.${layerId}.frameworks.${item.id}`);
   return (
-    <li className="space-y-1 rounded-xl border border-line bg-card p-4 text-sm">
+    <li className="space-y-1 rounded-2xl border border-line bg-card p-4 text-sm">
       <div className="flex flex-wrap items-center gap-1">
         <span className="me-1 font-medium">{tr("name")}</span>
         {matchesStage(item, ctx) && <Badge tone="brand">{t("forYourStage")}</Badge>}
@@ -200,7 +206,7 @@ function OfficialSite({ site }: { site?: string }) {
   if (!site) return null;
   return (
     <p className="text-xs">
-      <a href={`https://${site}`} target="_blank" rel="noopener noreferrer" className="text-opportunity underline underline-offset-2">
+      <a href={`https://${site}`} target="_blank" rel="noopener noreferrer" className="font-semibold text-opportunity-deep underline underline-offset-2">
         {t("officialSite", { site })}
       </a>
     </p>

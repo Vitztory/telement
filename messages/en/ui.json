@@ -10,7 +10,8 @@
     "pathways": "Pathways",
     "experiments": "Experiments",
     "language": "Language",
-    "menu": "Menu"
+    "menu": "Menu",
+    "skip": "Skip to content"
   },
   "Footer": {
     "disclaimer": "Element Compass helps you explore. It doesn't decide for you. Your results are hypotheses to test, not labels.",
@@ -50,7 +51,20 @@
     "principle3Title": "Test it in real life",
     "principle3Body": "Try 1–2 week micro-experiments, check in on how they felt, and watch your profile sharpen.",
     "quote": "\"The Element is the meeting point between natural aptitude and personal passion.\"",
-    "quoteAuthor": "Sir Ken Robinson"
+    "quoteAuthor": "Sir Ken Robinson",
+    "elementLabel": "Your Element",
+    "illustrationAlt": "Two overlapping circles, Aptitude and Passion. Where they meet is your Element, inside a ring of Attitude and Opportunity.",
+    "journeyTitle": "Three small steps",
+    "journey1Title": "Discover",
+    "journey1Body": "Short, real-life questions. No right answers, no tests.",
+    "journey2Title": "See your Element",
+    "journey2Body": "A visual compass of the patterns starting to emerge.",
+    "journey3Title": "Test it for real",
+    "journey3Body": "Tiny one-to-two-week experiments, then a quick check-in.",
+    "previewEyebrow": "A peek inside",
+    "previewTitle": "What you'll discover",
+    "previewExample": "Example",
+    "previewNote": "Your own compass appears as you answer, and keeps changing as you learn."
   },
   "Discover": {
     "title": "Discover",
@@ -86,7 +100,12 @@
         "title": "Mindset & real life",
         "intro": "Finally, how you approach new things and what your life looks like right now. This helps us suggest steps that actually fit."
       }
-    }
+    },
+    "milestoneEyebrow": "Chapter {chapter} done",
+    "milestoneTitle": "Here's what's starting to emerge",
+    "milestoneNone": "No clear patterns yet. That's completely normal this early.",
+    "milestoneNote": "Early hints only. They'll sharpen as you go.",
+    "keyboardHint": "Tip: press a number key to choose."
   },
   "Scales": {
     "energy": {
@@ -142,7 +161,20 @@
     },
     "mindsetTitle": "A gentle note on mindset",
     "toPathways": "Explore pathways",
-    "scoreLabel": "{name}: {score}%"
+    "scoreLabel": "{name}: {score}%",
+    "compassTitle": "Your Element Compass",
+    "compassDescription": "Compass diagram of your profile. Strongest emerging aptitude: {aptitude}. Strongest emerging passion: {passion}.",
+    "compassLegend": "Line style shows how sure we are:",
+    "lensTitle": "Where they meet",
+    "sectionDimensions": "All dimensions",
+    "sectionDimensionsSub": "How each one is showing up so far",
+    "sectionMindset": "Mindset",
+    "sectionMindsetSub": "What's helping, and where to grow",
+    "sectionSituation": "Your situation",
+    "sectionSituationSub": "Time, budget, region and local options",
+    "sectionData": "Your data",
+    "sectionDataSub": "Export, import or clear",
+    "replayReveal": "Replay the reveal"
   },
   "Pathways": {
     "title": "Pathways to explore",
@@ -173,7 +205,16 @@
     "showMore": "Show details",
     "showLess": "Hide details",
     "empty": "Answer some questions first so we can suggest pathways.",
-    "toExperiments": "Go to my experiments"
+    "toExperiments": "Go to my experiments",
+    "tabsLabel": "Pathway details",
+    "tabWhy": "Why it fits",
+    "tabWays": "Ways in",
+    "tabTry": "Try it",
+    "tabIsrael": "In Israel",
+    "explore": "Explore this path",
+    "close": "Close",
+    "coreBadge": "Close to your Element",
+    "unexpectedBadge": "Unexpected intersection"
   },
   "Experiments": {
     "title": "My experiments",
@@ -187,7 +228,9 @@
     "reflectPrompt": "Something to notice",
     "checkIn": "Check in",
     "drop": "Remove",
-    "forPathway": "Pathway: {name}"
+    "forPathway": "Pathway: {name}",
+    "progress": "{done} of {total} steps",
+    "ready": "All steps done. Time for a quick check-in!"
   },
   "CheckIn": {
     "title": "How did it go?",
@@ -314,5 +357,17 @@
     "showOriginal": "Show original steps",
     "showTailored": "Show tailored steps",
     "onProfileHint": "Visit your profile to create personal reflections."
+  },
+  "Reveal": {
+    "label": "Your Element reveal",
+    "skip": "Skip",
+    "next": "Next",
+    "done": "See my full profile",
+    "step": "{current} of {total}",
+    "card1Eyebrow": "What comes naturally",
+    "card2Eyebrow": "What lights you up",
+    "card3Eyebrow": "Where they meet",
+    "card3Path": "A path worth exploring: {pathway}",
+    "note": "A first sketch, not a verdict."
   }
 }

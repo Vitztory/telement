@@ -12,8 +12,8 @@ export function HomeActions() {
   const answered = state ? Object.keys(state.answers).length : 0;
 
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3">
-      <Link href="/discover" className={buttonClass("primary", "lg")}>
+    <div className="flex flex-wrap items-center justify-center gap-3 md:justify-start">
+      <Link href="/discover" className={buttonClass("lens", "lg")}>
         {answered > 0 ? t("resume") : t("start")}
         <ArrowIcon />
       </Link>

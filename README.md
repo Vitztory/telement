@@ -98,6 +98,24 @@ or what's shown globally:
 - **UI**: a Global / Israel switch on Profile and Pathways, a collapsible "In Israel" section in each pathway,
   and stage-based frameworks and funding on the Profile.
 
+## Design system
+
+Calm, warm base for reading; vibrant moments reserved for the Element.
+
+- **Tokens** live in `src/app/globals.css` as CSS variables with light and dark values (dark mode follows the
+  device setting). Each quadrant has `soft` / base / `deep` shades: Aptitude (blue), Passion (coral),
+  Attitude (amber), Opportunity (teal). `bg-lens` / `text-lens` is the Element gradient, used only for Element moments,
+  with `text-on-lens` for text on it. All pairs pass WCAG AA (checked with axe in both modes).
+- **Type**: Plus Jakarta Sans (Latin) + Heebo (Hebrew; primary on Hebrew pages), via `next/font`.
+- **Confidence is drawn, not just written**: dotted = early hint, dashed = emerging, solid = clearer
+  (`ConfidenceBar`, `ConfidenceSample`, compass spokes).
+- **Primitives** (`src/components/ui`): Button (incl. `lens`), Card, Badge, Disclosure (drawer), Tabs (arrow keys follow
+  reading direction), ProgressRing, ConfidenceBar. **Illustrations** (`src/components/visual`): `ElementMark` (hero) and
+  `ElementCompass` (data-driven profile diagram). SVGs mirror in RTL; all text stays in HTML so it translates.
+- **Motion**: subtle CSS only (fade/slide/pop, direction-aware), plus a one-time, skippable profile reveal
+  (`ProfileReveal`, remembered in `localStorage`). Everything respects `prefers-reduced-motion`.
+- **UI-only state**: experiment step checklists are stored under `element-compass:ui:steps` (not exported, never scored).
+
 ## AI layer (optional, opt-in)
 
 Claude (via the official Anthropic TypeScript SDK) writes **words around the engine's findings**:

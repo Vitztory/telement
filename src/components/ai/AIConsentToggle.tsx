@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { fetchAIEnabled } from "@/services/ai";
-import { cx } from "@/components/ui";
+import { SparkIcon, cx } from "@/components/ui";
 import { useUserState, userActions } from "@/state/userStore";
 
 /** Opt-in switch for AI personalization, with a plain-language explanation of what is shared. */
-export function AIConsentToggle() {
+export function AIConsentToggle({ className }: { className?: string }) {
   const t = useTranslations("AI");
   const state = useUserState();
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -22,11 +22,11 @@ export function AIConsentToggle() {
   const on = state.aiConsent === true;
 
   return (
-    <div className="space-y-2 rounded-2xl border border-line bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="font-medium" id="ai-toggle-label">
-            ✦ {t("toggleLabel")}
+    <div className={cx("space-y-2 rounded-2xl bg-sunken/70 p-4", className)}>
+      <div className="flex items-center justify-between gap-4">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 font-semibold" id="ai-toggle-label">
+            <SparkIcon className="text-brand" /> {t("toggleLabel")}
           </p>
           <p className="text-sm text-ink-soft">{t("toggleHint")}</p>
         </div>
@@ -36,20 +36,14 @@ export function AIConsentToggle() {
           aria-checked={on}
           aria-labelledby="ai-toggle-label"
           onClick={() => userActions.setAIConsent(!on)}
-          className={cx("relative h-7 w-12 shrink-0 rounded-full transition-colors", on ? "bg-brand" : "bg-black/15")}
+          className={cx("relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300", on ? "bg-lens" : "bg-line")}
         >
-          <span
-            aria-hidden
-            className={cx(
-              "absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all",
-              on ? "start-6" : "start-1",
-            )}
-          />
+          <span aria-hidden className={cx("absolute top-1 h-6 w-6 rounded-full bg-white shadow-soft transition-all duration-300", on ? "start-7" : "start-1")} />
         </button>
       </div>
-      <details className="text-sm">
-        <summary className="cursor-pointer text-brand">{t("whatsShared")}</summary>
-        <div className="mt-2 space-y-2 text-ink-soft">
+      <details className="group text-sm">
+        <summary className="inline-flex min-h-9 cursor-pointer items-center font-semibold text-brand">{t("whatsShared")}</summary>
+        <div className="mt-1 space-y-2 text-ink-soft">
           <p>{t("sharedIntro")}</p>
           <ul className="list-disc space-y-1 ps-5">
             {t("sharedItems")
@@ -69,8 +63,8 @@ export function AIConsentToggle() {
 export function AIBadge({ label }: { label?: string }) {
   const t = useTranslations("AI");
   return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2 py-0.5 text-xs text-brand" title={t("badge")}>
-      ✦ {label ?? t("badge")}
+    <span className="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand" title={t("badge")}>
+      <SparkIcon className="h-3 w-3" /> {label ?? t("badge")}
     </span>
   );
 }

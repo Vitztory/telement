@@ -1,49 +1,207 @@
 @import "tailwindcss";
 
 /*
- * Design tokens. Each Element quadrant has its own color so it's recognizable
- * across screens. Layout uses logical properties (ms/me/ps/pe/start/end),
- * so the same styles work in both LTR (English) and RTL (Hebrew).
+ * Element Compass design tokens.
+ *
+ * - Calm, warm base for reading; vibrant "lens" gradient only for Element moments.
+ * - Every color is a CSS variable with a light and a dark value (dark follows the
+ *   device setting), so components use the same class names in both modes.
+ * - Quadrant accents come in three steps: soft (backgrounds), base (marks, bars),
+ *   deep (text on soft backgrounds; meets WCAG AA in both modes).
+ * - Layout uses logical properties (ms/me/ps/pe/start/end), so the same styles
+ *   mirror for RTL (Hebrew) and LTR (English).
  */
-@theme {
-  --font-sans: var(--font-rubik), ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #1f2430;
-  --color-ink-soft: #5b6273;
-  --color-paper: #fbf8f3;
-  --color-card: #ffffff;
-  --color-line: #e8e2d8;
+:root {
+  --paper: #faf7f2;
+  --card: #ffffff;
+  --sunken: #f3eee6;
+  --line: #e6dfd3;
+  --ink: #1d2330;
+  --ink-soft: #545b6a;
+  --ink-faint: #656b79;
+  --brand: #5442d6;
+  --brand-soft: #ece9fd;
+  --on-brand: #ffffff;
+  --on-lens: #ffffff;
+  --aptitude: #3164d4;
+  --aptitude-soft: #e6eefc;
+  --aptitude-deep: #1f4497;
+  --passion: #df4e66;
+  --passion-soft: #fde8eb;
+  --passion-deep: #9f2a40;
+  --attitude: #c27a0e;
+  --attitude-soft: #fbf0dc;
+  --attitude-deep: #7f4f07;
+  --opportunity: #0f8c7a;
+  --opportunity-soft: #dcf3ee;
+  --opportunity-deep: #0a5e52;
+  --danger: #b42318;
+  --shadow-color: 30 25 15;
+  color-scheme: light;
+}
 
-  --color-brand: #5b4bdb;
-  --color-brand-soft: #ece9fd;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #111318;
+    --card: #1a1d25;
+    --sunken: #222632;
+    --line: #2f3442;
+    --ink: #eceae6;
+    --ink-soft: #b0b4be;
+    --ink-faint: #858a96;
+    --brand: #9488ff;
+    --brand-soft: #27244a;
+    --on-brand: #12121c;
+    --on-lens: #12121c;
+    --aptitude: #6f96f2;
+    --aptitude-soft: #1b2640;
+    --aptitude-deep: #b3c9fb;
+    --passion: #f17b8e;
+    --passion-soft: #3a1d25;
+    --passion-deep: #fbbac4;
+    --attitude: #e3a540;
+    --attitude-soft: #34281a;
+    --attitude-deep: #f5d396;
+    --opportunity: #3cc4af;
+    --opportunity-soft: #142f2b;
+    --opportunity-deep: #9ae6d9;
+    --danger: #ff8a80;
+    --shadow-color: 0 0 0;
+    color-scheme: dark;
+  }
+}
 
-  --color-aptitude: #3b6fd8;
-  --color-aptitude-soft: #e7eefc;
-  --color-passion: #e2566b;
-  --color-passion-soft: #fde9ec;
-  --color-attitude: #d48a16;
-  --color-attitude-soft: #fdf2df;
-  --color-opportunity: #179c8a;
-  --color-opportunity-soft: #e1f5f2;
+@theme inline {
+  --font-sans: var(--font-jakarta), var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+  --color-brand: var(--brand);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-on-lens: var(--on-lens);
+  --color-aptitude: var(--aptitude);
+  --color-aptitude-soft: var(--aptitude-soft);
+  --color-aptitude-deep: var(--aptitude-deep);
+  --color-passion: var(--passion);
+  --color-passion-soft: var(--passion-soft);
+  --color-passion-deep: var(--passion-deep);
+  --color-attitude: var(--attitude);
+  --color-attitude-soft: var(--attitude-soft);
+  --color-attitude-deep: var(--attitude-deep);
+  --color-opportunity: var(--opportunity);
+  --color-opportunity-soft: var(--opportunity-soft);
+  --color-opportunity-deep: var(--opportunity-deep);
+  --color-danger: var(--danger);
+
+  --radius-card: 1.5rem;
+
+  --shadow-soft: 0 1px 2px rgb(var(--shadow-color) / 0.05), 0 4px 16px -6px rgb(var(--shadow-color) / 0.1);
+  --shadow-lift: 0 2px 4px rgb(var(--shadow-color) / 0.06), 0 14px 32px -12px rgb(var(--shadow-color) / 0.22);
+
+  --animate-fade-up: fade-up 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-slide-forward: slide-forward 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-slide-back: slide-back 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop: pop 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  --animate-spin-slow: spin 80s linear infinite;
+  --animate-breathe: breathe 6s ease-in-out infinite;
+  --animate-grow: grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Reading direction as a number, for direction-aware motion and tilt. */
+:root { --dir: 1; }
+[dir="rtl"] { --dir: -1; }
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-forward {
+  from { opacity: 0; transform: translateX(calc(32px * var(--dir))); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-back {
+  from { opacity: 0; transform: translateX(calc(-32px * var(--dir))); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.85; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes grow {
+  from { opacity: 0; transform: scale(0.55); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 html {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.6;
 }
 
-/* Flip directional icons (arrows) in RTL. */
-[dir="rtl"] .flip-rtl {
-  transform: scaleX(-1);
+/* Hebrew reads best with Heebo first and a touch more line height. */
+:lang(he) body {
+  font-family: var(--font-heebo), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.7;
 }
+
+h1, h2, h3 {
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+:lang(he) h1, :lang(he) h2, :lang(he) h3 { letter-spacing: 0; }
+
+p { text-wrap: pretty; }
+
+/* The vibrant Element gradient: reserved for Element moments. */
+.bg-lens {
+  background-image: linear-gradient(120deg, var(--aptitude) 0%, var(--brand) 50%, var(--passion) 100%);
+}
+.text-lens {
+  background-image: linear-gradient(120deg, var(--aptitude) 0%, var(--brand) 50%, var(--passion) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[dir="rtl"] .bg-lens,
+[dir="rtl"] .text-lens {
+  background-image: linear-gradient(240deg, var(--aptitude) 0%, var(--brand) 50%, var(--passion) 100%);
+}
+
+/* Directional icons (arrows) and diagrams mirror in RTL. */
+[dir="rtl"] .flip-rtl { transform: scaleX(-1); }
 
 :focus-visible {
-  outline: 3px solid var(--color-brand);
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
+
+/* Native <details> without the default marker. */
+summary { list-style: none; }
+summary::-webkit-details-marker { display: none; }

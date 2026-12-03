@@ -5,12 +5,12 @@ import { useTranslations } from "next-intl";
 import { fitBand, orderNextSteps, suggestExperiments, type ElementProfile, type PathwayMatch, type UserState } from "@/domain";
 import { CLUSTERS, EXPERIMENTS } from "@/content";
 import { Link } from "@/i18n/navigation";
-import { ArrowIcon, Badge, Button, Card, SectionTitle, buttonClass, cx } from "@/components/ui";
+import { ArrowIcon, Badge, Button, Card, CheckIcon, Meter, SectionTitle, SparkIcon, Tabs, buttonClass, cx } from "@/components/ui";
 import { toneOf, useLabels } from "@/components/shared/labels";
 import { useAnalysis, userActions } from "@/state/userStore";
 import { ExperimentMeta } from "@/components/experiments/ExperimentMeta";
 import { RegionSwitch } from "@/components/region/RegionSwitch";
-import { RegionalPathwaySection } from "@/components/region/RegionalSections";
+import { RegionalPathwaySection, regionalCount } from "@/components/region/RegionalSections";
 import { useRegion } from "@/state/useRegion";
 import { useAIInsights } from "@/state/useAIInsights";
 import { AIBadge } from "@/components/ai/AIConsentToggle";
@@ -26,33 +26,33 @@ export function PathwaysView() {
   const { layer } = useRegion();
   const ai = useAIInsights();
 
-  if (!state || !analysis) return <p className="text-center text-ink-soft">{tc("loading")}</p>;
+  if (!state || !analysis) return <p className="py-20 text-center text-ink-soft">{tc("loading")}</p>;
 
   if (analysis.profile.answeredCount === 0) {
     return (
-      <Card className="space-y-4 py-12 text-center">
-        <p className="text-ink-soft">{t("empty")}</p>
-        <Link href="/discover" className={buttonClass("primary")}>
+      <Card className="mx-auto max-w-2xl space-y-4 py-14 text-center">
+        <p className="text-lg text-ink-soft">{t("empty")}</p>
+        <Link href="/discover" className={buttonClass("lens", "lg")}>
           {tc("start")} <ArrowIcon />
         </Link>
       </Card>
     );
   }
 
-  const hasExperiments = state.experiments.length > 0;
-
   return (
-    <div className="space-y-12">
-      <header>
-        <h1 className="text-3xl font-bold">{t("title")}</h1>
-        <p className="mt-2 max-w-2xl text-ink-soft">{t("subtitle")}</p>
-        <RegionSwitch className="mt-4" />
-        {layer.tracks.length === 0 && <p className="mt-2 text-sm text-ink-soft">{tRegion("globalHint")}</p>}
-        {hasExperiments && (
-          <Link href="/experiments" className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-brand">
-            {t("toExperiments")} <ArrowIcon />
-          </Link>
-        )}
+    <div className="space-y-14">
+      <header className="space-y-4">
+        <h1 className="text-4xl font-extrabold sm:text-5xl">{t("title")}</h1>
+        <p className="max-w-2xl text-lg text-ink-soft">{t("subtitle")}</p>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <RegionSwitch />
+          {state.experiments.length > 0 && (
+            <Link href="/experiments" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand">
+              {t("toExperiments")} <ArrowIcon />
+            </Link>
+          )}
+        </div>
+        {layer.tracks.length === 0 && <p className="text-sm text-ink-faint">{tRegion("globalHint")}</p>}
       </header>
 
       <section>
@@ -66,7 +66,7 @@ export function PathwaysView() {
 
       <section>
         <SectionTitle title={t("adjacentTitle")} body={t("adjacentBody")} />
-        <div className="space-y-4">
+        <div className="grid gap-4">
           {analysis.pathways.adjacent.map((m) => (
             <PathwayCard key={m.clusterId} match={m} profile={analysis.profile} state={state} adjacent ai={ai.insights} />
           ))}
@@ -92,6 +92,7 @@ function PathwayCard({
   ai: AIInsights | null;
 }) {
   const t = useTranslations("Pathways");
+  const tr = useTranslations("Region");
   const tp = useTranslations(`pathways.${match.clusterId}`);
   const te = useTranslations("experiments");
   const L = useLabels();
@@ -104,107 +105,175 @@ function PathwayCard({
   const aiBridge = ai?.bridges.find((b) => b.clusterId === match.clusterId)?.text;
   const aiExperiment = (id: string) => ai?.experimentPrompts.find((e) => e.experimentId === id);
   const isAdded = (id: string) => state.experiments.some((e) => e.experimentId === id);
+  const local = regionalCount(match.clusterId, layer, profile.context);
+  const panelId = `path-${match.clusterId}`;
 
-  return (
-    <Card className={cx("space-y-4", adjacent && "border-dashed")}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="mb-1 flex flex-wrap gap-2">
-            <Badge tone={fit === "strong" ? "brand" : "neutral"}>{t(`fit.${fit}`)}</Badge>
-            {match.kind === "hybrid" && <Badge tone="opportunity">{t("hybrid")}</Badge>}
-          </div>
-          <h3 className="text-xl font-semibold">{tp("name")}</h3>
-          <p className="text-ink-soft">{tp("tagline")}</p>
+  const whyTab = (
+    <div className="space-y-5">
+      {aiBridge && (
+        <div className="space-y-2 rounded-2xl bg-brand-soft/60 p-4">
+          <p className="leading-relaxed">{aiBridge}</p>
+          <AIBadge />
         </div>
-      </div>
-
-      {/* Traceable "why" (+ optional AI bridge, always next to the engine's reasons) */}
+      )}
+      <p className="leading-relaxed">{tp("description")}</p>
       <div>
-        {aiBridge && (
-          <div className="mb-3 space-y-1 rounded-xl bg-brand-soft/40 p-3">
-            <p className="text-sm leading-relaxed">{aiBridge}</p>
-            <AIBadge />
-          </div>
-        )}
-        {adjacent && match.bridge && !aiBridge && (
-          <p className="mb-2 text-sm font-medium">
-            {t("bridge", { a: L.dimension(match.bridge[0]), b: L.dimension(match.bridge[1]) })}
-          </p>
-        )}
-        <p className="mb-2 text-sm text-ink-soft">{t("why")}</p>
+        <p className="mb-2 text-sm font-semibold text-ink-soft">{t("why")}</p>
         <div className="flex flex-wrap gap-2">
           {match.reasons.map((r) => (
-            <Badge key={r.dimension} tone={toneOf(r.dimension)}>
+            <Badge key={r.dimension} tone={toneOf(r.dimension)} className="px-3 py-1 text-sm">
               {L.dimension(r.dimension)}
             </Badge>
           ))}
         </div>
       </div>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl bg-sunken p-4">
+          <dt className="text-sm font-bold">{t("studyExamples")}</dt>
+          <dd className="mt-1 text-sm text-ink-soft">{tp("studyExamples")}</dd>
+        </div>
+        <div className="rounded-2xl bg-sunken p-4">
+          <dt className="text-sm font-bold">{t("roleExamples")}</dt>
+          <dd className="mt-1 text-sm text-ink-soft">{tp("roleExamples")}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+
+  const waysTab = (
+    <div>
+      <p className="mb-3 text-sm font-semibold text-ink-soft">{t("nextStepsTitle")}</p>
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {steps.map((s) => (
+          <li key={s.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-4 text-sm shadow-soft">
+            <Badge tone="brand" className="self-start">
+              {t(`stepType.${s.type}`)}
+            </Badge>
+            <span className="leading-relaxed">{tp(`nextSteps.${s.id}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+
+  const tryTab = (
+    <div>
+      <p className="mb-3 text-sm font-semibold text-ink-soft">{t("experimentsTitle")}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {experiments.map((s) => {
+          const exp = EXPERIMENTS.find((e) => e.id === s.experimentId)!;
+          const added = isAdded(exp.id);
+          return (
+            <div key={exp.id} className="flex flex-col gap-2 rounded-2xl border border-line bg-card p-5 shadow-soft">
+              <h4 className="font-bold">{te(`${exp.id}.title`)}</h4>
+              <p className="text-sm text-ink-soft">{aiExperiment(exp.id)?.intro ?? te(`${exp.id}.summary`)}</p>
+              <ExperimentMeta experiment={exp} />
+              <Button
+                size="sm"
+                variant={added ? "secondary" : "primary"}
+                disabled={added}
+                className="mt-auto self-start"
+                onClick={() => userActions.addExperiment(exp.id, cluster.id)}
+              >
+                {added ? (
+                  <>
+                    <CheckIcon /> {t("added")}
+                  </>
+                ) : (
+                  t("tryIt")
+                )}
+              </Button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const tabs = [
+    { id: "why", label: t("tabWhy"), content: whyTab },
+    { id: "ways", label: t("tabWays"), content: waysTab },
+    { id: "try", label: t("tabTry"), content: tryTab },
+    ...(local > 0 ? [{ id: "local", label: layer.id === "il" ? t("tabIsrael") : tr(`names.${layer.id}`), content: <RegionalPathwaySection clusterId={cluster.id} layer={layer} ctx={profile.context} /> }] : []),
+  ];
+
+  const body = (
+    <div className="space-y-5 p-5 sm:p-7">
+      <div className="flex flex-wrap items-center gap-2">
+        {adjacent ? (
+          <Badge tone="brand">
+            <SparkIcon className="h-3 w-3" /> {t("unexpectedBadge")}
+          </Badge>
+        ) : (
+          <Badge tone="neutral">{t("coreBadge")}</Badge>
+        )}
+        {match.kind === "hybrid" && <Badge tone="opportunity">{t("hybrid")}</Badge>}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+        <div>
+          <h3 className="text-2xl font-extrabold">{tp("name")}</h3>
+          <p className="mt-1 text-ink-soft">{tp("tagline")}</p>
+        </div>
+        <div className="w-full sm:w-44">
+          <p className="mb-1.5 text-sm font-bold">{t(`fit.${fit}`)}</p>
+          {/* Scaled for display: real fits rarely exceed ~0.7 (see MATCHING.fitBands). */}
+          <Meter value={match.fit / 0.7} tone="brand" label={t(`fit.${fit}`)} />
+        </div>
+      </div>
+
+      {/* Bridge: the two strengths this path connects */}
+      {adjacent && match.bridge ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
+          <Badge tone={toneOf(match.bridge[0])} className="px-3 py-1 text-sm">
+            {L.dimension(match.bridge[0])}
+          </Badge>
+          <span aria-hidden className="text-ink-faint">
+            +
+          </span>
+          <Badge tone={toneOf(match.bridge[1])} className="px-3 py-1 text-sm">
+            {L.dimension(match.bridge[1])}
+          </Badge>
+          <span className="sr-only">{t("bridge", { a: L.dimension(match.bridge[0]), b: L.dimension(match.bridge[1]) })}</span>
+        </div>
+      ) : (
+        !open && (
+          <div className="flex flex-wrap gap-2">
+            {match.reasons.map((r) => (
+              <Badge key={r.dimension} tone={toneOf(r.dimension)}>
+                {L.dimension(r.dimension)}
+              </Badge>
+            ))}
+          </div>
+        )
+      )}
+
+      {!open && aiBridge && <p className="border-s-4 border-brand/50 ps-3 text-sm italic text-ink-soft">{aiBridge}</p>}
 
       <button
         type="button"
         aria-expanded={open}
+        aria-controls={panelId}
         onClick={() => setOpen((o) => !o)}
-        className="text-sm font-medium text-brand underline-offset-4 hover:underline"
+        className={cx(buttonClass(open ? "ghost" : "secondary", "sm"))}
       >
-        {open ? t("showLess") : t("showMore")}
+        {open ? t("close") : t("explore")} {!open && <ArrowIcon />}
       </button>
 
       {open && (
-        <div className="space-y-6 border-t border-line pt-4">
-          <p>{tp("description")}</p>
-          <dl className="grid gap-4 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="font-medium">{t("studyExamples")}</dt>
-              <dd className="text-ink-soft">{tp("studyExamples")}</dd>
-            </div>
-            <div>
-              <dt className="font-medium">{t("roleExamples")}</dt>
-              <dd className="text-ink-soft">{tp("roleExamples")}</dd>
-            </div>
-          </dl>
-
-          <div>
-            <h4 className="mb-2 font-medium">{t("nextStepsTitle")}</h4>
-            <ul className="space-y-2">
-              {steps.map((s) => (
-                <li key={s.id} className="flex items-start gap-3 text-sm">
-                  <Badge tone="neutral" className="mt-0.5 shrink-0">{t(`stepType.${s.type}`)}</Badge>
-                  <span>{tp(`nextSteps.${s.id}`)}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <RegionalPathwaySection clusterId={cluster.id} layer={layer} ctx={profile.context} />
-
-          <div>
-            <h4 className="mb-2 font-medium">{t("experimentsTitle")}</h4>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {experiments.map((s) => {
-                const exp = EXPERIMENTS.find((e) => e.id === s.experimentId)!;
-                const added = isAdded(exp.id);
-                return (
-                  <div key={exp.id} className="flex flex-col gap-2 rounded-xl bg-paper p-4">
-                    <h5 className="font-medium">{te(`${exp.id}.title`)}</h5>
-                    <p className="text-sm text-ink-soft">{aiExperiment(exp.id)?.intro ?? te(`${exp.id}.summary`)}</p>
-                    <ExperimentMeta experiment={exp} />
-                    <Button
-                      size="sm"
-                      variant={added ? "secondary" : "primary"}
-                      disabled={added}
-                      className="mt-auto self-start"
-                      onClick={() => userActions.addExperiment(exp.id, cluster.id)}
-                    >
-                      {added ? `✓ ${t("added")}` : t("tryIt")}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+        <div id={panelId} className="animate-fade-up border-t border-line pt-5">
+          <Tabs tabs={tabs} label={t("tabsLabel")} />
         </div>
       )}
-    </Card>
+    </div>
+  );
+
+  return adjacent ? (
+    <article className="rounded-card bg-lens p-[2px] shadow-soft transition-shadow hover:shadow-lift">
+      <div className="rounded-[calc(var(--radius-card)-2px)] bg-card">{body}</div>
+    </article>
+  ) : (
+    <article className="rounded-card border border-line bg-card shadow-soft transition-shadow hover:shadow-lift">{body}</article>
   );
 }
+

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Analysis, UserState } from "@/domain";
 import { buildTextSummary, downloadExport, readImportFile } from "@/services/profile/exportImport";
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { useLabels } from "@/components/shared/labels";
 import { userActions } from "@/state/userStore";
 
@@ -50,11 +50,8 @@ export function DataPanel({ state, analysis }: { state: UserState; analysis: Ana
   };
 
   return (
-    <Card className="space-y-4 bg-transparent">
-      <div>
-        <h2 className="font-semibold">{t("title")}</h2>
-        <p className="text-sm text-ink-soft">{t("body")}</p>
-      </div>
+    <div className="space-y-4">
+      <p className="text-sm text-ink-soft">{t("body")}</p>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" size="sm" onClick={() => downloadExport(state, analysis)}>
           {t("export")}
@@ -83,10 +80,10 @@ export function DataPanel({ state, analysis }: { state: UserState; analysis: Ana
         </Button>
       </div>
       {message && (
-        <p role="status" className={message.kind === "ok" ? "text-sm text-opportunity" : "text-sm text-red-700"}>
+        <p role="status" className={message.kind === "ok" ? "text-sm font-medium text-opportunity-deep" : "text-sm font-medium text-danger"}>
           {message.text}
         </p>
       )}
-    </Card>
+    </div>
   );
 }
