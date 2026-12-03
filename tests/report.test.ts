@@ -8,6 +8,11 @@ import { ReportPayloadSchema, SendReportRequestSchema, isValidEmail, REPORT_MAX_
 import { escapeHtml, renderReport } from "@/services/report/render";
 import { loadMessages } from "../messages";
 
+type EditableMessages = Record<string, unknown> & {
+  pathways: Record<string, { name?: string }>;
+  Report: Record<string, string>;
+};
+
 const answers: AnswerMap = {
   flowMoments: { kind: "multi", optionIds: ["deepTalk", "teachingSomeone"] },
   causes: { kind: "multi", optionIds: ["mentalHealth", "educationAccess"] },
@@ -114,7 +119,7 @@ describe("report rendering", () => {
   });
 
   it("escapes every inserted string", async () => {
-    const m = structuredClone(await loadMessages("en")) as Record<string, any>;
+    const m = structuredClone(await loadMessages("en")) as EditableMessages;
     m.pathways[payload("en").core[0].clusterId].name = `<img src=x onerror=alert(1)>`;
     m.Report.title = `"quoted" & <b>bold</b>`;
     const r = renderReport(payload("en"), m, { date: "x", channel: "email" });
@@ -125,7 +130,7 @@ describe("report rendering", () => {
   });
 
   it("never prints a raw ID even if a translation is missing", async () => {
-    const m = structuredClone(await loadMessages("en")) as Record<string, any>;
+    const m = structuredClone(await loadMessages("en")) as EditableMessages;
     delete m.pathways[payload("en").core[0].clusterId];
     const r = renderReport(payload("en"), m, { date: "x", channel: "email" });
     expect(r.text).not.toMatch(RAW_ID_PATTERNS[1]);
