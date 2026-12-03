@@ -178,15 +178,17 @@ const tradeoffs: Question[] = [
     id: "leadVsExpert",
     chapter: "tradeoffs",
     kind: "tradeoff",
-    optionA: { id: "lead", signals: [a("organizing", 2), t("confidence", 1), p("businessEnterprise", 1)] },
-    optionB: { id: "expert", signals: [a("analytical", 1), t("persistence", 1), p("scienceDiscovery", 1)] },
+    // Leading a group isn't evidence of a business passion, nor is depth evidence of a science passion.
+    optionA: { id: "lead", signals: [a("organizing", 2), t("confidence", 1), a("interpersonal", 1)] },
+    optionB: { id: "expert", signals: [a("analytical", 1), t("persistence", 1), t("curiosity", 1)] },
   },
   {
     id: "inventVsImprove",
     chapter: "tradeoffs",
     kind: "tradeoff",
     optionA: { id: "invent", signals: [a("creative", 1), p("techInnovation", 2), t("openness", 1)] },
-    optionB: { id: "improve", signals: [a("analytical", 1), a("interpersonal", 1), p("businessEnterprise", 1)] },
+    // Improving something for its users is about systems and care, not necessarily business.
+    optionB: { id: "improve", signals: [a("analytical", 1), a("interpersonal", 1), a("organizing", 1)] },
   },
 ];
 

@@ -74,6 +74,18 @@ tests/         engine behaviour + content/locale integrity
 Tuning knobs are kept in one place each: `SCORING` (`domain/scoring/profile.ts`), `PATTERN_RULES`
 (`domain/scoring/patterns.ts`) and `MATCHING` (`domain/matching/match.ts`).
 
+## Question bank notes
+
+- **Dec 2026 youth-fit revision:** workplace and adult-economy wording was replaced with school, club, hobby and
+  community framings ("a free day" instead of "a free Saturday", no "brief", "spreadsheet" or "hustle").
+  Question and option IDs were kept, so saved answers and exports still work.
+- **Weights changed in two trade-offs:** `leadVsExpert` no longer infers a business or science passion
+  (lead → organizing, confidence, interpersonal; expert → analytical, persistence, curiosity), and `inventVsImprove`
+  side B now signals organizing instead of business. Profiles saved before this re-score slightly differently,
+  but only on business, science, curiosity, organizing and interpersonal.
+- **Coverage safeguard:** `tests/content.test.ts` requires every aptitude and passion to be fed by at least 4 questions.
+  Known gap: *Nature & climate* has 3 (tracked in `KNOWN_GAPS`; remove it once a fourth source is added).
+
 ## Editing content
 
 - **Wording** goes in `messages/<locale>/*.json`. The tests fail if English and Hebrew keys ever drift apart, or if a content ID has no text.

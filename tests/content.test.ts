@@ -45,6 +45,46 @@ describe("content integrity", () => {
   });
 });
 
+describe("signal coverage", () => {
+  const signalsOf = (q: (typeof QUESTIONS)[number]) =>
+    q.kind === "single" || q.kind === "multi" ? q.options.flatMap((o) => o.signals)
+    : q.kind === "tradeoff" ? [...q.optionA.signals, ...q.optionB.signals]
+    : q.kind === "context" ? []
+    : q.signals;
+
+  /**
+   * Known gaps, tracked deliberately: each must not shrink, and must be removed
+   * from this list once fixed (the test fails if a listed gap is already closed).
+   * - passion.environment: only flowMoments, causes and freeSaturday feed it (pre-existing).
+   */
+  const MIN_SOURCES = 4;
+  const KNOWN_GAPS: Record<string, number> = { "passion.environment": 3 };
+
+  it("gives every aptitude and passion at least 4 contributing questions", () => {
+    for (const d of DIMENSIONS.filter((x) => x.quadrant === "aptitude" || x.quadrant === "passion")) {
+      const sources = QUESTIONS.filter((q) => signalsOf(q).some((s) => s.dimension === d.id && s.weight > 0));
+      const msg = `${d.id} has ${sources.length} questions: ${sources.map((q) => q.id).join(", ")}`;
+      if (d.id in KNOWN_GAPS) {
+        expect(sources.length, msg).toBeGreaterThanOrEqual(KNOWN_GAPS[d.id]);
+        expect(sources.length, `${msg} (gap closed: remove it from KNOWN_GAPS)`).toBeLessThan(MIN_SOURCES);
+      } else {
+        expect(sources.length, msg).toBeGreaterThanOrEqual(MIN_SOURCES);
+      }
+    }
+  });
+
+  it("doesn't read a business or science passion into team roles or improving things", () => {
+    const tradeoff = (id: string) => QUESTIONS.find((q) => q.id === id)!;
+    for (const id of ["leadVsExpert", "inventVsImprove"]) {
+      const q = tradeoff(id);
+      if (q.kind !== "tradeoff") throw new Error(id);
+      const dims = [...(id === "leadVsExpert" ? q.optionA.signals : []), ...q.optionB.signals].map((s) => s.dimension);
+      expect(dims).not.toContain("passion.businessEnterprise");
+      if (id === "leadVsExpert") expect(dims).not.toContain("passion.scienceDiscovery");
+    }
+  });
+});
+
 describe("locale files", () => {
   it("have identical keys in every locale", () => {
     for (const file of FILES) {

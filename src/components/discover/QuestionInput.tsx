@@ -282,7 +282,7 @@ function TradeoffBalance({ a, b, value, onChange }: { a: string; b: string; valu
     <fieldset>
       <legend className="mb-4 text-sm font-medium text-ink-soft">{t("label")}</legend>
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => onChange(-2)} aria-label={label(-2)} className={side(value !== undefined && value < 0)}>
+        <button type="button" onClick={() => onChange(-2)} aria-label={label(-2)} className={cx(side(value !== undefined && value < 0), "justify-start text-start")}>
           {a}
         </button>
         <button type="button" onClick={() => onChange(2)} aria-label={label(2)} className={cx(side(value !== undefined && value > 0), "justify-end text-end")}>

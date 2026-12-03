@@ -12,12 +12,12 @@
       "writing": "Writing stories, posts, lyrics or long messages",
       "outdoors": "Being outdoors, with animals or in nature",
       "teachingSomeone": "Explaining or teaching something to someone",
-      "sideHustle": "Selling things, running a small hustle or a fundraiser",
+      "sideHustle": "Selling things I made, running a stand at a school fair, or raising money for a cause",
       "puzzles": "Solving puzzles, strategy games or tricky problems"
     }
   },
   "causes": {
-    "prompt": "Which problems would you happily give up a free Saturday to work on?",
+    "prompt": "Which problems would you happily give up a free day to work on?",
     "hint": "Pick up to 3. Go with your gut, not with what sounds impressive.",
     "options": {
       "climate": "Climate change and protecting nature",
@@ -26,16 +26,16 @@
       "educationAccess": "Helping people learn who don't get great chances",
       "techFuture": "Shaping where technology and AI are heading",
       "cultureExpression": "Keeping art, music and culture alive",
-      "localBusiness": "Helping small businesses and new ideas succeed",
+      "localBusiness": "Helping people turn ideas into something real: a project, a small business, a startup",
       "mysteries": "Unsolved questions about space, the brain or life",
       "physicalHealth": "Curing diseases and keeping bodies healthy"
     }
   },
   "energyData": {
-    "prompt": "Spending an afternoon finding patterns in a spreadsheet full of data"
+    "prompt": "Spending an afternoon spotting patterns, like your team's stats, which posts get the most likes, or how prices change"
   },
   "energyPresent": {
-    "prompt": "Presenting an idea you care about to a room full of people"
+    "prompt": "Presenting something you care about in front of your class or group"
   },
   "energyDesign": {
     "prompt": "Making something look and feel just right, like a room, a poster or an app screen"
@@ -47,9 +47,9 @@
     "prompt": "Taking something apart to see how it works, then putting it back together"
   },
   "groupProject": {
-    "prompt": "Your group gets a big project with a vague brief. What do you naturally do first?",
+    "prompt": "Your group gets a big school or club project, and the instructions are pretty unclear. What do you naturally do first?",
     "options": {
-      "plan": "Break it into tasks and sketch a timeline",
+      "plan": "Split it into tasks and set mini-deadlines",
       "ideas": "Throw out bold ideas to get things going",
       "research": "Dig into research to understand the topic",
       "people": "Check in with everyone and figure out who fits which role",
@@ -57,7 +57,7 @@
     }
   },
   "freeSaturday": {
-    "prompt": "You have a free Saturday with no obligations. Which sounds best?",
+    "prompt": "You have a free day with no obligations. Which sounds best?",
     "options": {
       "volunteer": "Volunteering at a community project",
       "workshop": "A workshop where you make something with your hands",
@@ -118,10 +118,10 @@
     }
   },
   "peopleVsThings": {
-    "prompt": "Would you rather spend most of your day…",
+    "prompt": "If you could fill most of your days with one kind of activity…",
     "options": {
-      "people": "Working closely with people",
-      "things": "Working with ideas, data or things"
+      "people": "Being with people: helping, talking, doing things together",
+      "things": "Getting absorbed in ideas, puzzles, tools or making things"
     }
   },
   "stableVsExplore": {
@@ -139,17 +139,17 @@
     }
   },
   "leadVsExpert": {
-    "prompt": "In a team, would you rather be…",
+    "prompt": "In a group project, club or team, would you rather be…",
     "options": {
-      "lead": "The one leading and coordinating",
-      "expert": "The go-to expert on something deep"
+      "lead": "The one who keeps everyone on track",
+      "expert": "The one who goes deepest into one part"
     }
   },
   "inventVsImprove": {
     "prompt": "Which excites you more?",
     "options": {
-      "invent": "Inventing something completely new",
-      "improve": "Making something that exists work much better for people"
+      "invent": "Inventing something completely new, like a game, an app or a gadget",
+      "improve": "Taking something that already exists, like a school routine, an app or a club, and making it work much better for the people who use it"
     }
   },
   "helpAsked": {
@@ -164,7 +164,7 @@
       "fixing": "Fixing or building things",
       "explaining": "Explaining homework or tricky topics",
       "ideas": "Fresh ideas",
-      "negotiating": "Negotiating or getting a good deal"
+      "negotiating": "Persuading people, or sorting out a fair deal (like splitting costs or trading)"
     }
   },
   "compliments": {
@@ -182,7 +182,7 @@
     }
   },
   "teamRole": {
-    "prompt": "In teams (class, sports, youth groups, online games), you usually end up as…",
+    "prompt": "In teams (class, sports, youth movement, service, online games), you usually end up as…",
     "options": {
       "organizer": "The organizer",
       "glue": "The glue that keeps everyone together",
