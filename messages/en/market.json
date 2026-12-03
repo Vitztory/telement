@@ -1,0 +1,254 @@
+{
+  "softwareDigital": {
+    "summary": "Software keeps growing, but AI coding tools are changing what entry-level work looks like. People who can frame problems, check AI output and understand users stand out.",
+    "automating": {
+      "a1": "Writing routine, repetitive code",
+      "a2": "Basic testing and documentation"
+    },
+    "humanCritical": {
+      "h1": "Understanding what users actually need",
+      "h2": "Reviewing, debugging and securing AI-written code",
+      "h3": "Explaining technical trade-offs to non-technical people"
+    },
+    "emerging": {
+      "aiProducts": "Building AI-powered products",
+      "cybersecurity": "Cybersecurity",
+      "accessibility": "Accessibility engineering"
+    },
+    "realityCheck": "Read ten junior developer job posts and note the three skills that keep repeating. Which of them do you already enjoy?"
+  },
+  "dataResearch": {
+    "summary": "Organizations want people who can turn data into decisions. Tools automate more of the number-crunching, so asking good questions and judging results matters more.",
+    "automating": {
+      "a1": "Cleaning and formatting data",
+      "a2": "Producing standard charts and reports"
+    },
+    "humanCritical": {
+      "h1": "Asking the right question in the first place",
+      "h2": "Spotting when a result doesn't make sense",
+      "h3": "Telling a clear story with data"
+    },
+    "emerging": {
+      "aiEvaluation": "Evaluating AI systems and data quality",
+      "climateHealthData": "Health and climate data",
+      "realWorldResearch": "Research with real-world data"
+    },
+    "realityCheck": "Find one public dashboard (health, climate or sports) and write down one question it can't answer. How would you find out?"
+  },
+  "engineeringMaking": {
+    "summary": "Energy, infrastructure and advanced manufacturing need people who can design, build and maintain real things. Software helps with design, but hands-on judgment stays essential.",
+    "automating": {
+      "a1": "Routine drafting and calculations",
+      "a2": "Some repetitive production tasks"
+    },
+    "humanCritical": {
+      "h1": "Solving problems on site when reality doesn't match the plan",
+      "h2": "Safety and quality judgment",
+      "h3": "Working across disciplines"
+    },
+    "emerging": {
+      "renewables": "Renewable-energy systems",
+      "robotics": "Robotics and automation maintenance",
+      "prototyping": "3D printing and rapid prototyping"
+    },
+    "realityCheck": "Ask a technician or engineer: \"What part of your work could no software do for you?\" Write down the answer."
+  },
+  "healthCare": {
+    "summary": "Aging populations and staff shortages keep demand high in many countries. Technology helps with records and screening, while hands-on care and human connection stay at the center.",
+    "automating": {
+      "a1": "Paperwork, scheduling and record-keeping",
+      "a2": "Some first-round screening of images and tests"
+    },
+    "humanCritical": {
+      "h1": "Hands-on care and clinical judgment",
+      "h2": "Listening, calming and explaining to patients and families",
+      "h3": "Teamwork in high-pressure moments"
+    },
+    "emerging": {
+      "digitalHealth": "Digital health and telemedicine",
+      "elderCare": "Elder care and rehabilitation",
+      "prevention": "Community and preventive health"
+    },
+    "realityCheck": "Look at five health job listings near you and note which roles appear most. Then ask someone in one of them what surprised them in their first year."
+  },
+  "peoplePsychology": {
+    "summary": "Demand for mental-health and support roles is rising. Apps and AI can offer basic support, but trust, empathy and complex conversations remain deeply human.",
+    "automating": {
+      "a1": "Basic screening questionnaires",
+      "a2": "Scheduling and simple follow-ups"
+    },
+    "humanCritical": {
+      "h1": "Building trust over time",
+      "h2": "Handling complex, emotional situations",
+      "h3": "Ethical judgment and safety"
+    },
+    "emerging": {
+      "youthWellbeing": "Youth and student mental health",
+      "resilience": "Community and workplace resilience",
+      "digitalSupport": "Digital mental-health support"
+    },
+    "realityCheck": "Ask a counselor, social worker or youth worker: \"What does a hard day look like, and what makes it worth it?\""
+  },
+  "educationLearning": {
+    "summary": "Many countries face teacher shortages, and learning now continues throughout life. AI can prepare materials, but motivating, mentoring and noticing each learner stays human.",
+    "automating": {
+      "a1": "Preparing worksheets and basic materials",
+      "a2": "Checking simple exercises"
+    },
+    "humanCritical": {
+      "h1": "Motivating and mentoring learners",
+      "h2": "Noticing who is struggling, and why",
+      "h3": "Creating a safe, curious group"
+    },
+    "emerging": {
+      "learningDesign": "Designing online learning",
+      "inclusion": "Special education and inclusion",
+      "aiTeaching": "Teaching with AI tools"
+    },
+    "realityCheck": "For one week, notice a teacher or youth leader you admire. Write down three things they do that no app could."
+  },
+  "creativeDesign": {
+    "summary": "Generative AI is changing how visuals get produced. Demand is shifting toward people with taste, direction and strong concepts who can use the tools well.",
+    "automating": {
+      "a1": "Producing quick variations and simple mock-ups",
+      "a2": "Basic photo editing and resizing"
+    },
+    "humanCritical": {
+      "h1": "Original concepts and a clear point of view",
+      "h2": "Understanding the audience and the goal",
+      "h3": "Directing and curating, including AI output"
+    },
+    "emerging": {
+      "productDesign": "Product and interface design",
+      "sustainableDesign": "Design for sustainability",
+      "creativeDirection": "Creative direction with AI tools"
+    },
+    "realityCheck": "Collect ten design job posts or freelance requests. Which skills come up most: tools, ideas, or working with people?"
+  },
+  "mediaStorytelling": {
+    "summary": "AI can draft text and edit video fast, so generic content is everywhere. Trustworthy reporting, a distinct voice and real community connection become more valuable.",
+    "automating": {
+      "a1": "First drafts of simple text",
+      "a2": "Transcription, captions and basic edits"
+    },
+    "humanCritical": {
+      "h1": "Original reporting and fact-checking",
+      "h2": "A distinct voice people trust",
+      "h3": "Building a real community around a topic"
+    },
+    "emerging": {
+      "scienceHealthComms": "Science and health communication",
+      "factChecking": "Fact-checking and media literacy",
+      "creatorEducation": "Creator-led education"
+    },
+    "realityCheck": "Follow three creators or journalists you trust for a week. What do they do that a generic AI summary couldn't?"
+  },
+  "businessVentures": {
+    "summary": "Organizations always need people who make things happen. Routine admin is automating, while people skills, judgment and building new things stay central.",
+    "automating": {
+      "a1": "Routine admin and data entry",
+      "a2": "Standard reports and scheduling"
+    },
+    "humanCritical": {
+      "h1": "Leading people and earning customers' trust",
+      "h2": "Deciding with incomplete information",
+      "h3": "Spotting new opportunities"
+    },
+    "emerging": {
+      "aiOperations": "Running operations with AI tools",
+      "sustainableBusiness": "Sustainable business",
+      "onlineVentures": "Small online ventures"
+    },
+    "realityCheck": "Ask a small-business owner nearby: \"What took you longest to learn?\" Note one thing you could try yourself."
+  },
+  "lawPolicy": {
+    "summary": "Legal research and document drafting are being reshaped by AI. Judgment, advocacy and understanding people's real situations become more important.",
+    "automating": {
+      "a1": "Searching and summarizing documents",
+      "a2": "Drafting standard contracts and letters"
+    },
+    "humanCritical": {
+      "h1": "Representing people and making their case",
+      "h2": "Ethical judgment",
+      "h3": "Explaining rights in plain language"
+    },
+    "emerging": {
+      "techLaw": "Technology and privacy law",
+      "climatePolicy": "Climate and environmental policy",
+      "legalAid": "Community legal aid"
+    },
+    "realityCheck": "Read one real public decision or policy debate this week and write a one-paragraph explanation for a friend."
+  },
+  "uxResearch": {
+    "summary": "Hiring in UX has had ups and downs. People who combine research, design and an understanding of AI products remain in demand.",
+    "automating": {
+      "a1": "Transcribing and tagging interviews",
+      "a2": "Generating rough layouts"
+    },
+    "humanCritical": {
+      "h1": "Having real conversations with users",
+      "h2": "Turning observations into clear decisions",
+      "h3": "Advocating for accessibility and fairness"
+    },
+    "emerging": {
+      "aiExperiences": "Designing AI experiences",
+      "accessibilityResearch": "Accessibility research",
+      "serviceDesign": "Service design for health and public services"
+    },
+    "realityCheck": "Read five UX job posts and list the research methods they ask for. Try one of them with a friend using an app they dislike."
+  },
+  "climateSustainability": {
+    "summary": "The energy transition and climate adaptation are creating work across science, engineering, policy and business. Many roles are new, so mixed skills are valued.",
+    "automating": {
+      "a1": "Collecting data from sensors and satellites",
+      "a2": "Routine reporting"
+    },
+    "humanCritical": {
+      "h1": "Field work and hands-on installation",
+      "h2": "Bringing communities along with change",
+      "h3": "Connecting science to decisions"
+    },
+    "emerging": {
+      "renewableInstall": "Renewable-energy installation and maintenance",
+      "climateData": "Climate data and modeling",
+      "foodAgri": "Sustainable food and agriculture"
+    },
+    "realityCheck": "Find ten climate or sustainability job posts and sort them into field, lab, office and community roles. Which pile pulls you?"
+  },
+  "scienceCommunication": {
+    "summary": "Clear, trustworthy explanation is valued as misinformation spreads. AI can draft explainers, but credibility, accuracy and connecting with audiences stay human.",
+    "automating": {
+      "a1": "Drafting basic explainers",
+      "a2": "Making simple graphics and captions"
+    },
+    "humanCritical": {
+      "h1": "Checking accuracy and nuance",
+      "h2": "Earning an audience's trust",
+      "h3": "Hands-on teaching and exhibitions"
+    },
+    "emerging": {
+      "healthComms": "Health communication",
+      "climateComms": "Climate communication",
+      "informalEducation": "Museums and informal education"
+    },
+    "realityCheck": "Pick a science claim you saw online this week. Find the original source and explain in three sentences what it really says."
+  },
+  "socialEntrepreneurship": {
+    "summary": "Impact-driven organizations keep growing in many places, though funding rises and falls. Understanding communities and making ideas sustainable matter most.",
+    "automating": {
+      "a1": "Routine reporting to funders",
+      "a2": "Basic outreach and scheduling"
+    },
+    "humanCritical": {
+      "h1": "Listening deeply to a community",
+      "h2": "Building partnerships",
+      "h3": "Keeping a project going when it gets hard"
+    },
+    "emerging": {
+      "impactMeasurement": "Measuring social impact",
+      "communityResilience": "Community resilience",
+      "techForGood": "Social ventures using technology"
+    },
+    "realityCheck": "Find one local social project and ask: \"What problem keeps you up at night?\" Write down what you would try first."
+  }
+}

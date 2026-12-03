@@ -10,9 +10,10 @@
  *   experiments.json – micro-experiments
  *   coaching.json    – mindset reframes
  *   regions.json     – optional regional layer text
+ *   market.json      – Market Pulse & Future Outlook text
  */
 export async function loadMessages(locale: string) {
-  const [ui, dimensions, questions, pathways, experiments, coaching, regions] = await Promise.all([
+  const [ui, dimensions, questions, pathways, experiments, coaching, regions, market] = await Promise.all([
     import(`./${locale}/ui.json`),
     import(`./${locale}/dimensions.json`),
     import(`./${locale}/questions.json`),
@@ -20,6 +21,7 @@ export async function loadMessages(locale: string) {
     import(`./${locale}/experiments.json`),
     import(`./${locale}/coaching.json`),
     import(`./${locale}/regions.json`),
+    import(`./${locale}/market.json`),
   ]);
   return {
     ...ui.default,
@@ -29,5 +31,6 @@ export async function loadMessages(locale: string) {
     experiments: experiments.default,
     coaching: coaching.default,
     regions: regions.default,
+    market: market.default,
   };
 }

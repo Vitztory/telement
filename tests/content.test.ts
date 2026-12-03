@@ -4,7 +4,7 @@ import path from "node:path";
 import { CLUSTERS, DIMENSIONS, EXPERIMENTS, QUESTIONS } from "@/content";
 
 const LOCALES = ["en", "he"];
-const FILES = ["ui", "dimensions", "questions", "pathways", "experiments", "coaching", "regions"];
+const FILES = ["ui", "dimensions", "questions", "pathways", "experiments", "coaching", "regions", "market"];
 
 const load = (locale: string, file: string) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, "..", "messages", locale, `${file}.json`), "utf8"));

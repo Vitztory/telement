@@ -148,6 +148,14 @@
       "scienceMuseum": "Visit or volunteer at a science museum such as the Bloomfield Science Museum or MadaTech",
       "graduateShows": "Visit end-of-year graduate exhibitions at design, art and film schools",
       "ngoVolunteerIL": "Find a weekly volunteering role with a social organization through a national volunteering platform"
+    },
+    "market": {
+      "healthCare": "Israel has well-documented shortages in nursing and several medical professions, especially outside the center. Check current training programs and incentives.",
+      "peoplePsychology": "Demand for mental-health, emotional-support and social-resilience roles has grown sharply in Israel, in clinics, schools, communities and support lines.",
+      "educationLearning": "Israel has an ongoing teacher shortage in several subjects and regions.",
+      "engineeringMaking": "Practical engineers (handesaim) and technicians are in steady demand in Israeli industry and infrastructure.",
+      "climateSustainability": "Israel has an active climate-tech, water and agri-tech ecosystem, alongside growing public sustainability roles.",
+      "softwareDigital": "Israel's tech sector is large and influential but cyclical. Entry-level roles are competitive, and many people get in through service roles, bootcamps or adjacent jobs."
     }
   }
 }

@@ -385,6 +385,44 @@ export interface RegionalStep extends RegionalItemBase {
   clusterIds: string[];
 }
 
+// ---------------------------------------------------------------------------
+// Market Pulse & Future Outlook (an Opportunity / reality-check layer).
+// Never part of Element fit: matching ignores it; it only adds context and
+// an optional sort order.
+// ---------------------------------------------------------------------------
+
+/** Qualitative demand trajectory. "shifting" = demand is changing shape (e.g. entry level reshaped by AI). */
+export type DemandOutlook = "steady" | "growing" | "highDemand" | "shifting";
+
+/** How clear the trend is: mirrors the Element confidence idea for market context. */
+export type MarketSignal = "broadConsensus" | "mixedSignals";
+
+export interface MarketOutlook {
+  clusterId: string;
+  demand: DemandOutlook;
+  signal: MarketSignal;
+  /** Text IDs: tasks shifting to tools (2–3). Framed as tasks, never "jobs disappearing". */
+  automating: string[];
+  /** Text IDs: what becomes more valuable and human-critical (2–3). */
+  humanCritical: string[];
+  /** Emerging sub-tracks / hybrid skills to watch (2–3), optionally linked to another pathway. */
+  emerging: { id: string; relatedClusterId?: string }[];
+  needsVerification: true;
+}
+
+export interface MarketLayer {
+  /** ISO month the content was last reviewed. */
+  lastReviewed: string;
+  outlooks: MarketOutlook[];
+}
+
+/** Optional regional nuance for one pathway's outlook (text in regions.json under <region>.market.<clusterId>). */
+export interface RegionalMarketNote {
+  /** Overrides the global demand where the regional picture clearly differs. */
+  demand?: DemandOutlook;
+  needsVerification: true;
+}
+
 export interface RegionalLayer {
   id: string;
   /** ISO date (month precision) the content was last reviewed. */
@@ -393,4 +431,6 @@ export interface RegionalLayer {
   funding: FundingAvenue[];
   frameworks: TransitionFramework[];
   steps: RegionalStep[];
+  /** Optional market nuance per pathway cluster. */
+  market?: Record<string, RegionalMarketNote>;
 }

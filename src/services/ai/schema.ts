@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { AIBrief } from "@/domain";
-import { CLUSTERS, DIMENSIONS, EXPERIMENTS, QUESTIONS, REGION_IDS } from "@/content";
+import { CLUSTERS, DIMENSIONS, EXPERIMENTS, MARKET, QUESTIONS, REGION_IDS } from "@/content";
 import { routing } from "@/i18n/routing";
 
 /**
@@ -13,7 +13,7 @@ import { routing } from "@/i18n/routing";
  */
 
 /** Bump when the prompt or output shape changes: invalidates cached insights. */
-export const AI_PROMPT_VERSION = "2026-12-02.1";
+export const AI_PROMPT_VERSION = "2026-12-03.1";
 
 /** Max request body size accepted by the API route. */
 export const AI_MAX_BRIEF_BYTES = 8_000;
@@ -40,6 +40,8 @@ export const VALID_EVIDENCE_REFS = new Set(
     }
   }),
 );
+
+const EMERGING_BY_CLUSTER = new Map(MARKET.outlooks.map((o) => [o.clusterId, new Set(o.emerging.map((e) => e.id))]));
 
 const dimension = z.enum(DIMENSION_IDS);
 const level = z.enum(["hint", "emerging", "clearer"]);
@@ -73,8 +75,17 @@ export const AIBriefSchema = z
             hybrid: z.boolean(),
             reasons: z.array(dimension).max(3),
             bridge: z.tuple([dimension, dimension]).optional(),
+            market: z
+              .object({
+                demand: z.enum(["steady", "growing", "highDemand", "shifting"]),
+                emerging: z.array(z.string()).max(3),
+              })
+              .strict()
+              .optional(),
           })
-          .strict(),
+          .strict()
+          // Emerging-track IDs must belong to this pathway's outlook in our content.
+          .refine((p) => !p.market || p.market.emerging.every((id) => EMERGING_BY_CLUSTER.get(p.clusterId)?.has(id))),
       )
       .max(6),
     experimentIds: z.array(z.enum(EXPERIMENT_IDS)).max(2),

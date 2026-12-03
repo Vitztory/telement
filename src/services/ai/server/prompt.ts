@@ -19,6 +19,7 @@ How to write
 - Make it personal by referring to the specific everyday answers listed (paraphrase them naturally); that is what makes it feel seen.
 - Do not use numbers, scores, percentages or rankings. Do not diagnose or mention mental-health conditions.
 - Only mention pathways and experiments that appear in the summary, using the IDs given. Do not suggest other careers, courses or programs, and do not name specific organizations, prices or dates.
+- Market outlook, when listed for a pathway, is background context only. You may mention it in at most one short clause of a bridge (for example, that a field is changing or that emerging tracks exist). Never present it as the reason to choose a path, never promise jobs or income, and never use numbers. The fit always comes from the person's own aptitude and passion.
 
 What to produce
 - narrative.paragraphs: two or three short paragraphs (about 40–80 words each). First, the strongest aptitude + passion combination and the everyday moments behind it. Then what is still uncertain or worth testing, framed as an invitation. Optionally, one line about an attitude that is already helping.
@@ -86,7 +87,12 @@ export async function buildUserMessage(brief: AIBrief): Promise<string> {
   for (const p of brief.pathways) {
     const kind = p.group === "core" ? "close to their Element" : "unexpected intersection";
     const bridge = p.bridge ? `; connects ${p.bridge.map(dim).join(" + ")}` : "";
-    lines.push(`- ${p.clusterId}: ${get(m, `pathways.${p.clusterId}.name`)} (${kind}${p.hybrid ? ", hybrid" : ""}); reasons: ${p.reasons.map(dim).join(", ")}${bridge}`);
+    const market = p.market
+      ? `; market context only (not a reason to choose): ${get(m, `Market.demand.${p.market.demand}`)}${
+          p.market.emerging.length ? `, emerging: ${p.market.emerging.map((id) => get(m, `market.${p.clusterId}.emerging.${id}`)).join(", ")}` : ""
+        }`
+      : "";
+    lines.push(`- ${p.clusterId}: ${get(m, `pathways.${p.clusterId}.name`)} (${kind}${p.hybrid ? ", hybrid" : ""}); reasons: ${p.reasons.map(dim).join(", ")}${bridge}${market}`);
   }
 
   if (brief.experimentIds.length) {

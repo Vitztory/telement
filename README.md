@@ -110,6 +110,24 @@ or what's shown globally:
 - **UI**: a Global / Israel switch on Profile and Pathways, a collapsible "In Israel" section in each pathway,
   and stage-based frameworks and funding on the Profile.
 
+## Market Pulse & Future Outlook
+
+An Opportunity / reality-check layer shown **next to** Element fit, never inside it:
+
+- **Content**: `src/content/market/global.ts` gives one outlook per pathway: a demand trajectory (`steady`, `growing`,
+  `highDemand`, `shifting`), how clear the trend is (`broadConsensus` / `mixedSignals`), tasks shifting to tools,
+  what becomes more human, emerging tracks (optionally linked to other pathways), and a one-week reality-check prompt.
+  Wording is in `messages/<locale>/market.json`; Israel nuances are in `src/content/regions/il.ts` (`market`) and
+  `regions.json` (`il.market`).
+- **No fragile numbers**: no salaries, percentages or counts (a test enforces this). The basis is broad labor-market and
+  future-of-work trends, not live job listings. Every outlook has `needsVerification` and a "last reviewed" date.
+- **Never distorts fit**: matching doesn't read market data. `sortMatches()` only re-orders within a section
+  ("Close to your Element" / "Unexpected intersections") and never hides anything (tests enforce this).
+- **UI**: a separately labelled *Market pulse* chip on each pathway card, a *Future outlook* tab, and a per-section
+  sort (*Element fit*, the default, or *Growing demand*).
+- **AI**: the brief includes each pathway's demand tag and emerging-track IDs (whitelisted). The prompt treats them as
+  context only, never as a reason to choose.
+
 ## Design system
 
 Calm, warm base for reading; vibrant moments reserved for the Element.

@@ -405,3 +405,14 @@ describe("experiment tailoring selection", () => {
     expect(brief.experimentIds.length).toBeLessThanOrEqual(2);
   });
 });
+
+describe("prompt market context", () => {
+  it("labels market outlook as context, never a reason to choose", async () => {
+    const { buildUserMessage, SYSTEM_PROMPT } = await import("@/services/ai/server/prompt");
+    const brief = makeBrief({ locale: "en", regionId: "global" });
+    brief.pathways[0].market = { demand: "highDemand", emerging: [] };
+    const msg = await buildUserMessage(brief);
+    expect(msg).toContain("market context only (not a reason to choose): High demand");
+    expect(SYSTEM_PROMPT).toMatch(/never present it as the reason to choose/i);
+  });
+});

@@ -267,6 +267,16 @@ export const ISRAEL: RegionalLayer = {
     { id: "employmentCenters", kind: "guidance", stages: ["gapOrService", "working"], audiences: ["arabSociety", "haredi"], ...v },
   ],
 
+  // Market nuance per pathway (text in regions.json under il.market). Never affects Element fit.
+  market: {
+    healthCare: { demand: "highDemand", ...v },
+    peoplePsychology: { demand: "highDemand", ...v },
+    educationLearning: { demand: "highDemand", ...v },
+    engineeringMaking: { demand: "growing", ...v },
+    climateSustainability: { demand: "growing", ...v },
+    softwareDigital: { ...v },
+  },
+
   // ---------------------------------------------------------------------
   // Local first steps & micro-experiment ideas
   // ---------------------------------------------------------------------

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
-import { buildAIBrief } from "@/domain";
-import { CLUSTERS, EXPERIMENTS, QUESTIONS } from "@/content";
+import { buildAIBrief, marketOutlookFor } from "@/domain";
+import { CLUSTERS, EXPERIMENTS, MARKET, QUESTIONS, getRegion } from "@/content";
 import { fetchAIEnabled, insightsCacheKey, readCachedInsights, requestInsights, type AIInsights } from "@/services/ai";
 import { useAnalysis } from "./userStore";
 import { useRegion } from "./useRegion";
@@ -34,6 +34,10 @@ export function useAIInsights({ fetchIfMissing = false }: { fetchIfMissing?: boo
             locale,
             regionId,
             activeExperimentIds: state.experiments.filter((e) => e.status === "active").map((e) => e.experimentId),
+            marketOf: (id) => {
+              const o = marketOutlookFor(id, MARKET, getRegion(regionId));
+              return o ? { demand: o.demand, emerging: o.emerging.map((e) => e.id) } : undefined;
+            },
           })
         : null,
     [consent, state, analysis, locale, regionId],

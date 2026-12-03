@@ -369,5 +369,41 @@
     "card3Eyebrow": "Where they meet",
     "card3Path": "A path worth exploring: {pathway}",
     "note": "A first sketch, not a verdict."
+  },
+  "Market": {
+    "pulseLabel": "Market pulse",
+    "demand": {
+      "steady": "Steady",
+      "growing": "Growing",
+      "highDemand": "High demand",
+      "shifting": "Shifting"
+    },
+    "demandExplain": {
+      "steady": "Demand is fairly stable.",
+      "growing": "Demand is growing.",
+      "highDemand": "Many places need more people here.",
+      "shifting": "Demand is changing shape, especially at entry level."
+    },
+    "signal": {
+      "broadConsensus": "Broad consensus",
+      "mixedSignals": "Mixed signals"
+    },
+    "signalLabel": "How clear the trend is",
+    "tab": "Future outlook",
+    "horizon": "Looking ahead three to five years",
+    "automatingTitle": "Shifting to tools",
+    "humanTitle": "Becoming more human",
+    "emergingTitle": "Emerging tracks to watch",
+    "realityTitle": "One-week reality check",
+    "regionalTitle": "In Israel",
+    "basis": "Based on broad labor-market and future-of-work trends (such as OECD and World Economic Forum reports and national employment services), not live job listings, salaries or percentages.",
+    "reviewed": "Last reviewed: {date}",
+    "verify": "Trends change. Treat this as context, not a verdict, and check current sources.",
+    "notAReason": "Market trends are context. Your Element fit is what this path is matched on.",
+    "sortLabel": "Sort by",
+    "sortElement": "Element fit",
+    "sortDemand": "Growing demand",
+    "sortNote": "Sorting never changes your Element fit or hides a path.",
+    "relatedPath": "Related path: {name}"
   }
 }

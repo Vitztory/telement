@@ -1,5 +1,6 @@
 import type {
   AnswerMap,
+  DemandOutlook,
   ElementProfile,
   PathwayResult,
   ConfidenceLevel,
@@ -42,6 +43,8 @@ export interface AIBriefPathway {
   hybrid: boolean;
   reasons: DimensionId[];
   bridge?: [DimensionId, DimensionId];
+  /** Market context (never a reason to choose): demand tag + emerging-track IDs from content. */
+  market?: { demand: DemandOutlook; emerging: string[] };
 }
 
 export interface AIBrief {
@@ -96,8 +99,10 @@ export function buildAIBrief(input: {
   regionId: string;
   /** Experiments the person has started: tailored first, so the advice fits what they're actually doing. */
   activeExperimentIds?: string[];
+  /** Optional market context per pathway (already resolved for the active region). */
+  marketOf?: (clusterId: string) => { demand: DemandOutlook; emerging: string[] } | undefined;
 }): AIBrief {
-  const { analysis, answers, questions, clusters, experiments, locale, regionId, activeExperimentIds = [] } = input;
+  const { analysis, answers, questions, clusters, experiments, locale, regionId, activeExperimentIds = [], marketOf } = input;
   const { profile, patterns, pathways } = analysis;
   const pattern = (s: (typeof patterns.topAptitudes)[number]): AIBriefPattern => ({
     dimension: s.dimension,
@@ -143,6 +148,7 @@ export function buildAIBrief(input: {
       hybrid: m.kind === "hybrid",
       reasons: m.reasons.map((r) => r.dimension),
       ...(m.bridge ? { bridge: m.bridge } : {}),
+      ...(marketOf?.(m.clusterId) ? { market: marketOf(m.clusterId)! } : {}),
     })),
     experimentIds,
     context,

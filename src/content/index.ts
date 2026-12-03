@@ -9,6 +9,7 @@ export { QUESTIONS, CHAPTERS } from "./questions";
 export { CLUSTERS } from "./pathways";
 export { EXPERIMENTS } from "./experiments";
 export { REGIONS, REGION_IDS, getRegion, GLOBAL } from "./regions";
+export { MARKET } from "./market/global";
 
 /** The full content bundle passed into the domain engine. */
 export const CONTENT: ContentBundle = {

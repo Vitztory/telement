@@ -42,6 +42,7 @@ export {
   type AIBriefPathway,
   type EvidenceRef,
 } from "./ai/brief";
+export { marketOutlookFor, sortMatches, DEMAND_RANK, type ResolvedOutlook, type PathwaySort } from "./market";
 export {
   resolveRegionId,
   regionalContextFor,
