@@ -84,6 +84,23 @@ describe("locale files", () => {
     }
   });
 
+  it("use the same placeholders, ICU arguments and rich-text tags in every locale", () => {
+    // {name}, {count, plural, …}, {tested, select, …} → the argument names; <b>…</b> → the tag names.
+    const tokens = (s: string) =>
+      [...[...s.matchAll(/\{\s*(\w+)\s*[,}]/g)].map((m) => `{${m[1]}}`), ...[...s.matchAll(/<\/?(\w+)>/g)].map((m) => `<${m[1]}>`)].sort();
+    for (const file of FILES) {
+      const en = load("en", file);
+      for (const key of keyPaths(en)) {
+        const enText = get(en, key);
+        if (typeof enText !== "string") continue;
+        for (const locale of LOCALES.slice(1)) {
+          const text = get(load(locale, file), key);
+          expect(tokens(String(text)), `${locale}/${file}.json → ${key}`).toEqual(tokens(enText));
+        }
+      }
+    }
+  });
+
   it("contain text for every content ID", () => {
     for (const locale of LOCALES) {
       const q = load(locale, "questions");
