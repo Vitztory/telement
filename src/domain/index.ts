@@ -53,6 +53,7 @@ export {
   type RegionalOverview,
 } from "./regional";
 export { evidenceFromCheckIn, evidenceFromCheckIns, diffProfiles, type ProfileChange } from "./feedback/checkins";
+export * from "./journey";
 
 /** Everything the engine needs from the content layer. */
 export interface ContentBundle {

@@ -309,7 +309,30 @@ export interface UserState {
   regionId?: string;
   /** Opt-in for AI personalization ("Personalize with AI"). Off unless explicitly true. */
   aiConsent?: boolean;
+  /**
+   * Reactions to Discover "hunches" (see `domain/journey`). UI-only: they steer the live map
+   * and which hunch comes next, and are never used for scoring or matching.
+   */
+  hypotheses?: HypothesisRecord[];
+  /** What happened to the optional real-world check in Discover. Never scored. */
+  beat?: BeatStatus;
 }
+
+// ---------------------------------------------------------------------------
+// Discover journey (UI-only state; never scored)
+// ---------------------------------------------------------------------------
+
+export type HypothesisReaction = "spotOn" | "close" | "notMe";
+
+export interface HypothesisRecord {
+  /** The chapter after which the hunch was shown. */
+  checkpoint: ChapterId;
+  /** e.g. "pair:aptitude.verbal+passion.artsCulture" or "passion:passion.environment". */
+  id: string;
+  reaction: HypothesisReaction;
+}
+
+export type BeatStatus = "done" | "later" | "skipped";
 
 // ---------------------------------------------------------------------------
 // Regional layer (optional local context; never affects Element scoring)

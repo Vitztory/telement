@@ -1,4 +1,4 @@
-import { USER_STATE_VERSION, type UserState } from "./types";
+import { USER_STATE_VERSION, type HypothesisRecord, type UserState } from "./types";
 
 /** Pure helpers for creating, validating and (de)serializing user state. */
 
@@ -49,8 +49,26 @@ export function parseState(input: string | unknown): ParseResult {
       checkIns: data.checkIns as UserState["checkIns"],
       regionId: typeof data.regionId === "string" ? data.regionId : undefined,
       aiConsent: data.aiConsent === true ? true : undefined,
+      hypotheses: parseHypotheses(data.hypotheses),
+      beat: data.beat === "done" || data.beat === "later" || data.beat === "skipped" ? data.beat : undefined,
     },
   };
+}
+
+const CHAPTER_IDS = new Set(["flow", "scenarios", "tradeoffs", "strengths", "mindset"]);
+const REACTIONS = new Set(["spotOn", "close", "notMe"]);
+
+/** Keeps only well-formed hunch reactions (at most one per checkpoint). */
+function parseHypotheses(v: unknown): HypothesisRecord[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  const seen = new Set<string>();
+  const out = v.filter((r): r is HypothesisRecord => {
+    if (!isObj(r) || typeof r.checkpoint !== "string" || typeof r.id !== "string" || typeof r.reaction !== "string") return false;
+    if (!CHAPTER_IDS.has(r.checkpoint) || !REACTIONS.has(r.reaction) || r.id.length > 120 || seen.has(r.checkpoint)) return false;
+    seen.add(r.checkpoint);
+    return true;
+  });
+  return out.length ? out.map(({ checkpoint, id, reaction }) => ({ checkpoint, id, reaction })) : undefined;
 }
 
 export const EXPORT_KIND = "element-compass-export";

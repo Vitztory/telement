@@ -18,6 +18,8 @@ npm run build      # production build
 1. **Welcome** (`/[locale]`): the idea in plain words, the four Element quadrants, how it works.
 2. **Discover** (`/discover`): 33 questions in 5 short chapters, saved automatically so people can resume later:
    flow moments → everyday scenarios → trade-offs → strength-spotting → mindset & context.
+   A live map clears as people answer. The flow has 3 "hunch" checkpoints and one optional real-world check, and ends
+   with a single "Start a 1-week experiment" button (see *Discover journey* below).
 3. **My Element** (`/profile`): four quadrant cards, plain-language patterns, confidence wording
    ("early hint", "emerging pattern", "clearer pattern"), "worth testing", gentle reframes for limiting beliefs,
    and **export / import / copy summary**.
@@ -55,6 +57,43 @@ messages/
   en/ he/      ui, dimensions, questions, pathways, experiments, coaching, regions (.json)
 tests/         engine behaviour + content/locale integrity
 ```
+
+## Discover journey
+
+A playful layer **around** the engine. It reads the engine's output and never changes scores or matches
+(a test checks that `analyze()` gives identical results with or without journey state).
+
+- **Pure logic** in `src/domain/journey/`:
+  - `steps.ts`: the step list.
+  - `clarity.ts`: how clear each quadrant of the map is.
+  - `hypotheses.ts`: the Hypothesis Machine.
+  - `swap.ts`: swapping picks at the limit.
+  - `starter.ts`: the finish screen's experiment.
+- **Live fog map** (`FogMap`): the Element compass under a soft fog that thins per quadrant.
+  - Clarity comes from the engine's *confidence* (how much consistent evidence there is), not from raw scores, and no numbers are shown.
+  - On desktop it sits beside the flow. On phones it's a mini-map in the progress bar that opens with a tap.
+  - Changes are announced politely to screen readers.
+- **Playful inputs:**
+  - "Pick up to N" never blocks: at the limit, a new pick swaps out the oldest, with a short flash and an announcement.
+  - Trade-off cards can be swiped on touch screens. The direction is mirrored in RTL, and taps and the keyboard work as before.
+- **Hypothesis Machine:**
+  - After chapters 1, 2 and 4, the compass offers one hunch built from what the engine already found.
+  - Reactions are **Spot on / Close / Not me** (a radio group with arrow keys) or Skip.
+  - Reactions only nudge the map and choose the next hunch. "Not me" shows on the Profile under *Worth testing*.
+- **Real-world check:**
+  - Before chapter 4 there's an optional 5–10 minute prompt ("what do people come to you for?").
+  - It offers *I did it / Later / Skip*, each one tap. Nothing typed is collected; only which choice was made is saved.
+- **Finish:**
+  - The fog lifts and the meeting point appears (leaving out anything marked "not me").
+  - There's **one** primary action: start the engine's top 1-week experiment for the closest pathway, then go to Experiments.
+  - Reaching the finish counts as having seen the Profile reveal.
+- **State:**
+  - `hypotheses` and `beat` are optional `UserState` fields, stored only in this browser.
+  - They're included in export/import, and cleared by "Start over" and "Clear all data".
+- **Tests:**
+  - `tests/journey.test.ts` (logic and engine-unchanged).
+  - `tests/journey-store.test.ts`.
+  - `tests/discover.components.test.tsx`: React Testing Library + jsdom, covering swap, swipe in LTR/RTL, hunch ARIA and keyboard, the real-world check, the fog and the single primary button.
 
 ## How the engine thinks
 

@@ -101,10 +101,6 @@
         "intro": "Finally, how you approach new things and what your life looks like right now. This helps us suggest steps that actually fit."
       }
     },
-    "milestoneEyebrow": "Chapter {chapter} done",
-    "milestoneTitle": "Here's what's starting to emerge",
-    "milestoneNone": "No clear patterns yet. That's completely normal this early.",
-    "milestoneNote": "Early hints only. They'll sharpen as you go.",
     "keyboardHint": "Tip: press a number key to choose."
   },
   "Scales": {
@@ -178,7 +174,9 @@
     "statsTitle": "At a glance",
     "statAnswered": "of {total} questions answered",
     "statExperiments": "experiment check-ins",
-    "statTested": "patterns tested in real life"
+    "statTested": "patterns tested in real life",
+    "notMeTitle": "You said \"not me\"",
+    "notMeBody": "No problem. If you're still curious, a small real-life test is the best way to know."
   },
   "Pathways": {
     "title": "Pathways to explore",
@@ -440,5 +438,61 @@
     "download": "Download report (.html)",
     "downloadHint": "Saves the same report on this device. Nothing is sent.",
     "honeypotLabel": "Leave this field empty"
+  },
+  "Journey": {
+    "mapTitle": "Your map",
+    "mapHint": "It clears up as you answer.",
+    "mapShowing": "Showing up so far",
+    "mapEmpty": "Still foggy. A few answers and things start to show.",
+    "mapShow": "Show my map",
+    "mapHide": "Hide my map",
+    "band": {
+      "veiled": "{name}: still foggy",
+      "clearing": "{name}: fog lifting",
+      "clear": "{name}: clear"
+    },
+    "announceClearing": "The fog is lifting over {name}.",
+    "announceClear": "{name} is clear now.",
+    "swapHint": "At the limit? Tap another one and it swaps out your first pick.",
+    "swapped": "Swapped: {in} is in, {out} is out.",
+    "swipeHint": "Swipe toward the side you lean to, or just tap it.",
+    "hunchEyebrow": "The compass has a hunch · {current} of {total}",
+    "hunch": {
+      "pair": "<b>{passion}</b> pulls you in, and <b>{aptitude}</b> comes easily. Where the two meet could be worth a look.",
+      "passion": "When it comes to <b>{passion}</b>, time flies for you.",
+      "aptitude": "<b>{aptitude}</b> comes easier to you than you think.",
+      "attitude": "You've got plenty of <b>{attitude}</b>, and it shows."
+    },
+    "hunchQuestion": "Does that fit?",
+    "react": {
+      "spotOn": "Spot on",
+      "close": "Close",
+      "notMe": "Not me"
+    },
+    "feedback": {
+      "spotOn": "Nice. That part of your map just got clearer.",
+      "close": "Got it. We'll keep checking.",
+      "notMe": "Good to know. We'll look elsewhere, and your profile will list it as something to test."
+    },
+    "hunchNoneTitle": "No hunch yet",
+    "hunchNone": "A few more answers and the compass will have something to say.",
+    "hunchSkip": "Skip",
+    "beatEyebrow": "Quick real-life check · 5–10 min",
+    "beatTitle": "What do people come to you for?",
+    "beatBody": "Scroll through your recent chats, or think back over the past week. What did people ask you for: help, advice, a favor? No need to write anything down.",
+    "beatWhy": "It's a warm-up for the next chapter, which is about what others see in you.",
+    "beatDone": "I did it",
+    "beatLater": "Later",
+    "beatSkip": "Skip",
+    "beatPrivacy": "Nothing you notice here is saved or sent.",
+    "beatReminder": "Still waiting for you: the 5-minute check on what people come to you for.",
+    "finishEyebrow": "The fog has lifted",
+    "finishPair": "<b>{aptitude}</b> meets <b>{passion}</b>. That's your first direction to test.",
+    "finishCta": "{days, select, 7 {Start a 1-week experiment} other {Start a 2-week experiment}}",
+    "finishCtaWhat": "Suggested: {experiment} · {pathway}",
+    "finishCtaAdded": "Already on your list: {experiment} · {pathway}",
+    "finishCtaFallback": "Explore my pathways",
+    "finishPathways": "See all pathways",
+    "finishMore": "More options"
   }
 }

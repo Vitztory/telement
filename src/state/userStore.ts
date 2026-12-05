@@ -5,7 +5,10 @@ import {
   analyze,
   createEmptyState,
   type Answer,
+  type BeatStatus,
+  type ChapterId,
   type CheckIn,
+  type HypothesisReaction,
   type UserState,
 } from "@/domain";
 import { CONTENT } from "@/content";
@@ -79,8 +82,20 @@ export const userActions = {
       return { ...s, answers };
     });
   },
+  /** "Start over": clears answers and the journey's hunch reactions and real-world check. */
   resetAnswers() {
-    update((s) => ({ ...s, answers: {} }));
+    update((s) => ({ ...s, answers: {}, hypotheses: undefined, beat: undefined }));
+  },
+  /** Records (or with `undefined`, removes) the reaction to the hunch shown after a chapter. UI-only, never scored. */
+  setHypothesisReaction(checkpoint: ChapterId, id: string, reaction: HypothesisReaction | undefined) {
+    update((s) => {
+      const rest = (s.hypotheses ?? []).filter((r) => r.checkpoint !== checkpoint);
+      const hypotheses = reaction ? [...rest, { checkpoint, id, reaction }] : rest;
+      return { ...s, hypotheses: hypotheses.length ? hypotheses : undefined };
+    });
+  },
+  setBeat(beat: BeatStatus) {
+    update((s) => ({ ...s, beat }));
   },
   addExperiment(experimentId: string, clusterId: string) {
     update((s) =>

@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ConfidenceLevel } from "@/domain";
 import { confidenceDash } from "@/components/ui/confidence";
 
@@ -80,11 +80,17 @@ export function ElementCompass({
   labels,
   description,
   className,
+  hideLabels,
+  children,
 }: {
   data: CompassData;
   labels: { aptitude: string; passion: string; attitude: string; opportunity: string };
   description: string;
   className?: string;
+  /** For tiny renderings (e.g. the mobile mini-map), where corner labels would collide. */
+  hideLabels?: boolean;
+  /** Extra layers drawn over the compass (same square box), e.g. the Discover fog. */
+  children?: ReactNode;
 }) {
   const stop = (v: string): CSSProperties => ({ stopColor: `var(${v})` });
   const glow = 0.15 + Math.min(1, Math.max(0, data.lensStrength)) * 0.45;
@@ -144,10 +150,15 @@ export function ElementCompass({
           <circle cx={C + 22} cy={C} r="44" fill="var(--card)" fillOpacity=".6" stroke="var(--passion)" strokeWidth="3" />
           <circle cx={C + 22} cy={C} r="44" fill="url(#ec-lens)" clipPath="url(#ec-clip)" className="animate-pop" style={{ transformBox: "view-box", transformOrigin: `${C}px ${C}px`, animationDelay: "700ms" }} />
         </svg>
-        <span className="absolute start-0 top-0 text-sm font-bold text-aptitude-deep">{labels.aptitude}</span>
-        <span className="absolute end-0 top-0 text-sm font-bold text-passion-deep">{labels.passion}</span>
-        <span className="absolute bottom-0 start-0 text-sm font-bold text-attitude-deep">{labels.attitude}</span>
-        <span className="absolute bottom-0 end-0 text-sm font-bold text-opportunity-deep">{labels.opportunity}</span>
+        {children}
+        {!hideLabels && (
+          <>
+            <span className="absolute start-0 top-0 text-sm font-bold text-aptitude-deep">{labels.aptitude}</span>
+            <span className="absolute end-0 top-0 text-sm font-bold text-passion-deep">{labels.passion}</span>
+            <span className="absolute bottom-0 start-0 text-sm font-bold text-attitude-deep">{labels.attitude}</span>
+            <span className="absolute bottom-0 end-0 text-sm font-bold text-opportunity-deep">{labels.opportunity}</span>
+          </>
+        )}
       </div>
     </figure>
   );

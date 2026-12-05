@@ -18,7 +18,7 @@ export function hasSeenReveal(): boolean {
   }
 }
 
-function markSeen() {
+export function markRevealSeen() {
   try {
     window.localStorage.setItem(REVEAL_SEEN_KEY, "1");
   } catch {
@@ -49,7 +49,7 @@ export function ProfileReveal({
   const total = 3;
 
   const close = useCallback(() => {
-    markSeen();
+    markRevealSeen();
     onClose();
   }, [onClose]);
   const next = useCallback(() => (i < total - 1 ? setI(i + 1) : close()), [i, close]);

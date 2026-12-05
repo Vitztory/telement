@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { ContextField, DimensionScore } from "@/domain";
-import { scoresIn } from "@/domain";
+import { questionedDimensions, scoresIn } from "@/domain";
 import { QUESTIONS } from "@/content";
 import { Link } from "@/i18n/navigation";
 import {
@@ -85,6 +85,8 @@ export function ProfileView() {
   }
 
   const tested = Object.values(profile.scores).some((s) => s.testedInRealWorld);
+  // Hunches marked "not me" in Discover: shown as worth testing in real life (never scored).
+  const questioned = questionedDimensions(state.hypotheses);
   const b = (chunks: React.ReactNode) => <strong className="font-bold text-ink">{chunks}</strong>;
   const [a1, a2] = patterns.topAptitudes;
   const [p1, p2] = patterns.topPassions;
@@ -195,24 +197,39 @@ export function ProfileView() {
           </div>
         </div>
 
-        {patterns.worthTesting.length > 0 && (
+        {(patterns.worthTesting.length > 0 || questioned.length > 0) && (
           <section className="rounded-card border border-dashed border-brand/40 bg-brand-soft/50 p-5 sm:p-6 lg:col-span-4">
             <h2 className="text-lg font-bold">{t("worthTestingTitle")}</h2>
             <p className="mt-1 text-sm text-ink-soft">{t("worthTestingBody")}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              {patterns.worthTesting.map((s) => (
-                <Badge key={s.dimension} tone={toneOf(s.dimension)} className="px-3 py-1.5 text-sm">
-                  {L.dimension(s.dimension)}
-                </Badge>
-              ))}
+              {patterns.worthTesting
+                .filter((s) => !questioned.includes(s.dimension))
+                .map((s) => (
+                  <Badge key={s.dimension} tone={toneOf(s.dimension)} className="px-3 py-1.5 text-sm">
+                    {L.dimension(s.dimension)}
+                  </Badge>
+                ))}
             </div>
+            {questioned.length > 0 && (
+              <div className="mt-4">
+                <p className="text-sm font-semibold text-ink-soft">{t("notMeTitle")}</p>
+                <p className="mt-0.5 text-xs text-ink-soft">{t("notMeBody")}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {questioned.map((d) => (
+                    <Badge key={d} tone="neutral" className="border border-dashed border-line px-3 py-1.5 text-sm">
+                      {L.dimension(d)}
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            )}
             <Link href="/pathways" className={cx(buttonClass("primary", "sm"), "mt-4")}>
               {t("toPathways")} <ArrowIcon />
             </Link>
           </section>
         )}
 
-        <section className={cx("rounded-card border border-line bg-card p-5 sm:p-6", patterns.worthTesting.length > 0 ? "lg:col-span-3" : "lg:col-span-7")}>
+        <section className={cx("rounded-card border border-line bg-card p-5 sm:p-6", patterns.worthTesting.length > 0 || questioned.length > 0 ? "lg:col-span-3" : "lg:col-span-7")}>
           <h2 className="text-lg font-bold">{t("statsTitle")}</h2>
           <ul className="mt-4 space-y-3">
             <li className="flex items-center gap-3">

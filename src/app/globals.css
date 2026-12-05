@@ -123,6 +123,9 @@
   --animate-spin-slow: spin 80s linear infinite;
   --animate-breathe: breathe 6s ease-in-out infinite;
   --animate-grow: grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-drift: drift 14s ease-in-out infinite;
+  --animate-swap-out: swap-out 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  --animate-ping-once: ping-once 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
 /* Reading direction as a number, for direction-aware motion and tilt. */
@@ -152,6 +155,20 @@
 @keyframes grow {
   from { opacity: 0; transform: scale(0.55); }
   to { opacity: 1; transform: none; }
+}
+
+/* Live map fog: slow drift, and a single ring when part of the map clears. */
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(calc(6px * var(--dir)), -4px); }
+}
+@keyframes swap-out {
+  from { opacity: 0.9; transform: none; }
+  to { opacity: 0; transform: scale(1.03); }
+}
+@keyframes ping-once {
+  from { opacity: 0.55; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.25); }
 }
 
 @media (prefers-reduced-motion: reduce) {

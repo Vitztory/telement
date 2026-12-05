@@ -101,6 +101,16 @@ describe("locale files", () => {
     }
   });
 
+  it("don't write Hebrew number ranges with a dash (they display reversed in RTL, e.g. 5–10 shows as 10–5)", () => {
+    for (const file of FILES) {
+      const he = load("he", file);
+      for (const key of keyPaths(he)) {
+        const text = get(he, key);
+        if (typeof text === "string") expect(text, `he/${file}.json → ${key}`).not.toMatch(/\d\s*[–—]\s*\d/);
+      }
+    }
+  });
+
   it("contain text for every content ID", () => {
     for (const locale of LOCALES) {
       const q = load(locale, "questions");

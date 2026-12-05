@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type { Answer, Question } from "@/domain";
+import { toggleWithSwap, type Answer, type MultiChoiceQuestion, type Question } from "@/domain";
 import { Badge, CheckIcon, cx } from "@/components/ui";
 
 /**
@@ -19,7 +19,6 @@ export function QuestionInput({
   onChange: (a: Answer | undefined) => void;
 }) {
   const t = useTranslations(`questions.${question.id}`);
-  const tDiscover = useTranslations("Discover");
 
   // Keyboard shortcuts: digits pick an option / scale point.
   useEffect(() => {
@@ -34,14 +33,9 @@ export function QuestionInput({
         case "context":
           if (n <= question.options.length) onChange({ kind: question.kind, optionId: question.options[n - 1].id } as Answer);
           break;
-        case "multi": {
-          if (n > question.options.length) return;
-          const id = question.options[n - 1].id;
-          const cur = answer?.kind === "multi" ? answer.optionIds : [];
-          const next = cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < question.maxSelect ? [...cur, id] : cur;
-          onChange(next.length ? { kind: "multi", optionIds: next } : undefined);
+        case "multi":
+          // Handled by MultiPicker, which also announces swaps.
           break;
-        }
         case "energy":
         case "belief":
           if (n <= 5) onChange({ kind: question.kind, value: n } as Answer);
@@ -76,32 +70,8 @@ export function QuestionInput({
       );
     }
 
-    case "multi": {
-      const selected = answer?.kind === "multi" ? answer.optionIds : [];
-      const full = selected.length >= question.maxSelect;
-      const toggle = (id: string) => {
-        const next = selected.includes(id) ? selected.filter((x) => x !== id) : full ? selected : [...selected, id];
-        onChange(next.length ? { kind: "multi", optionIds: next } : undefined);
-      };
-      return (
-        <div className="space-y-3">
-          <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft" aria-live="polite">
-            <Badge tone={full ? "brand" : "neutral"}>{tDiscover("selected", { count: selected.length })}</Badge>
-            {tDiscover("pickUpTo", { count: question.maxSelect })}
-          </p>
-          <div role="group" aria-label={t("prompt")} className="grid gap-2.5 sm:grid-cols-2">
-            {question.options.map((o, i) => {
-              const isOn = selected.includes(o.id);
-              return (
-                <OptionTile key={o.id} index={i + 1} role="checkbox" selected={isOn} disabled={!isOn && full} onClick={() => toggle(o.id)}>
-                  {t(`options.${o.id}`)}
-                </OptionTile>
-              );
-            })}
-          </div>
-        </div>
-      );
-    }
+    case "multi":
+      return <MultiPicker question={question} selected={answer?.kind === "multi" ? answer.optionIds : []} onChange={onChange} />;
 
     case "energy":
       return (
@@ -136,6 +106,7 @@ function OptionTile({
   selected,
   role,
   disabled,
+  nudge,
   onClick,
   children,
 }: {
@@ -143,6 +114,8 @@ function OptionTile({
   selected: boolean;
   role: "radio" | "checkbox";
   disabled?: boolean;
+  /** Changes each time this tile was just swapped out, to replay a small nudge. */
+  nudge?: number;
   onClick: () => void;
   children: ReactNode;
 }) {
@@ -151,16 +124,19 @@ function OptionTile({
       type="button"
       role={role}
       aria-checked={selected}
+      data-swapped={nudge !== undefined || undefined}
       disabled={disabled}
       onClick={onClick}
       className={cx(
-        "group flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-start transition-all duration-200 active:scale-[0.99]",
+        "group relative flex min-h-16 w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-start transition-all duration-200 active:scale-[0.99]",
         selected
           ? "border-brand bg-brand-soft shadow-lift"
           : "border-line bg-card hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-lift active:translate-y-0",
         disabled && "opacity-40 hover:translate-y-0 hover:shadow-soft",
       )}
     >
+      {/* Swapped out: a brief flash (a keyed overlay, so the button itself keeps focus). */}
+      {nudge !== undefined && <span key={nudge} aria-hidden className="pointer-events-none absolute inset-0 animate-swap-out rounded-xl border-2 border-brand" />}
       <kbd
         aria-hidden
         className={cx(
@@ -168,10 +144,77 @@ function OptionTile({
           selected ? "border-brand bg-brand text-on-brand" : "border-line bg-sunken text-ink-faint group-hover:text-ink-soft",
         )}
       >
-        {selected ? <CheckIcon /> : index}
+        {selected ? <CheckIcon className="animate-pop" /> : index}
       </kbd>
       <span className="flex-1 font-medium leading-snug">{children}</span>
     </button>
+  );
+}
+
+/**
+ * "Pick up to N" without dead ends: at the limit, a new pick swaps out the oldest one,
+ * with a short visual nudge and a polite screen-reader announcement. Number keys work the same way.
+ */
+function MultiPicker({
+  question,
+  selected,
+  onChange,
+}: {
+  question: MultiChoiceQuestion;
+  selected: string[];
+  onChange: (a: Answer | undefined) => void;
+}) {
+  const t = useTranslations(`questions.${question.id}`);
+  const tDiscover = useTranslations("Discover");
+  const tj = useTranslations("Journey");
+  const [swap, setSwap] = useState<{ in: string; out: string; n: number } | null>(null);
+  const full = selected.length >= question.maxSelect;
+
+  const toggle = (id: string) => {
+    const { next, swappedOut } = toggleWithSwap(selected, id, question.maxSelect);
+    setSwap((prev) => (swappedOut ? { in: id, out: swappedOut, n: (prev?.n ?? 0) + 1 } : null));
+    onChange(next.length ? { kind: "multi", optionIds: next } : undefined);
+  };
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+      const n = Number(e.key);
+      if (!Number.isInteger(n) || n < 1 || n > question.options.length) return;
+      const id = question.options[n - 1].id;
+      const { next, swappedOut } = toggleWithSwap(selected, id, question.maxSelect);
+      setSwap((prev) => (swappedOut ? { in: id, out: swappedOut, n: (prev?.n ?? 0) + 1 } : null));
+      onChange(next.length ? { kind: "multi", optionIds: next } : undefined);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [question, selected, onChange]);
+
+  return (
+    <div className="space-y-3">
+      <p className="flex flex-wrap items-center gap-2 text-sm text-ink-soft">
+        <Badge tone={full ? "brand" : "neutral"}>{tDiscover("selected", { count: selected.length })}</Badge>
+        {full ? tj("swapHint") : tDiscover("pickUpTo", { count: question.maxSelect })}
+      </p>
+      <div role="group" aria-label={t("prompt")} className="grid gap-2.5 sm:grid-cols-2">
+        {question.options.map((o, i) => (
+          <OptionTile
+            key={o.id}
+            index={i + 1}
+            role="checkbox"
+            selected={selected.includes(o.id)}
+            nudge={swap?.out === o.id ? swap.n : undefined}
+            onClick={() => toggle(o.id)}
+          >
+            {t(`options.${o.id}`)}
+          </OptionTile>
+        ))}
+      </div>
+      <p role="status" aria-live="polite" className="sr-only">
+        {swap ? tj("swapped", { in: t(`options.${swap.in}`), out: t(`options.${swap.out}`) }) : ""}
+      </p>
+    </div>
   );
 }
 
@@ -265,6 +308,66 @@ function AgreementScale({ value, onChange }: { value?: number; onChange: (v: Fiv
   );
 }
 
+/**
+ * Horizontal swipe for touch and pen (mouse keeps plain clicks). Calls back with whether the swipe
+ * moved toward the reading-direction *start* (left in LTR, right in RTL). Vertical scrolling still works.
+ */
+export const SWIPE_THRESHOLD = 56;
+function useSwipe(onSwipe: (towardStart: boolean) => void) {
+  const drag = useRef<{ x: number; y: number; moved: boolean; rtl: boolean } | null>(null);
+  /** Swallow only the click that the same drag gesture produces (browsers may not fire one at all). */
+  const suppressUntil = useRef(0);
+  const [dx, setDx] = useState(0);
+  const [rtl, setRtl] = useState(false);
+  const reset = () => {
+    drag.current = null;
+    setDx(0);
+  };
+  const handlers = {
+    onPointerDown: (e: PointerEvent<HTMLDivElement>) => {
+      suppressUntil.current = 0; // a new gesture: any click from the previous one has passed
+      if (e.pointerType === "mouse") return;
+      const isRtl = getComputedStyle(e.currentTarget).direction === "rtl";
+      setRtl(isRtl);
+      drag.current = { x: e.clientX, y: e.clientY, moved: false, rtl: isRtl };
+    },
+    onPointerMove: (e: PointerEvent<HTMLDivElement>) => {
+      const d = drag.current;
+      if (!d) return;
+      const x = e.clientX - d.x;
+      if (!d.moved && Math.abs(x) > 8 && Math.abs(x) > Math.abs(e.clientY - d.y)) {
+        d.moved = true;
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          /* pointer already gone (e.g. synthetic or cancelled): the swipe still works without capture */
+        }
+      }
+      if (d.moved) setDx(x);
+    },
+    onPointerUp: (e: PointerEvent<HTMLDivElement>) => {
+      const d = drag.current;
+      if (d?.moved) {
+        suppressUntil.current = e.timeStamp + 400;
+        const x = e.clientX - d.x;
+        if (Math.abs(x) >= SWIPE_THRESHOLD) onSwipe(d.rtl ? x > 0 : x < 0);
+      }
+      reset();
+    },
+    onPointerCancel: reset,
+    onClickCapture: (e: MouseEvent) => {
+      if (e.timeStamp > suppressUntil.current) return;
+      suppressUntil.current = 0;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+  };
+  const towardStart = rtl ? dx > 0 : dx < 0;
+  const pull: "start" | "end" | null = Math.abs(dx) >= SWIPE_THRESHOLD / 2 ? (towardStart ? "start" : "end") : null;
+  const style = dx ? { transform: `translateX(${dx * 0.35}px) rotate(${dx * 0.02}deg)`, transition: "none" } : undefined;
+  return { handlers, pull, style };
+}
+
 type Lean = -2 | -1 | 0 | 1 | 2;
 const LEANS: Lean[] = [-2, -1, 0, 1, 2];
 
@@ -273,22 +376,26 @@ function TradeoffBalance({ a, b, value, onChange }: { a: string; b: string; valu
   const t = useTranslations("Scales.tradeoff");
   const onKey = useScaleKeys(value === undefined ? undefined : value + 3, (v) => onChange((v - 3) as Lean));
   const label = (l: Lean) => (l === 0 ? t("equal") : `${Math.abs(l) === 2 ? t("strong") : t("lean")}: ${l < 0 ? a : b}`);
-  const side = (active: boolean) =>
+  const tj = useTranslations("Journey");
+  const swipe = useSwipe((towardStart) => onChange(towardStart ? -2 : 2));
+  const side = (active: boolean, pulled: boolean) =>
     cx(
       "flex min-h-24 items-center rounded-xl border-2 p-4 text-base font-bold leading-snug transition-all duration-300 active:scale-[0.99]",
       active ? "-translate-y-1 border-brand bg-brand-soft shadow-lift" : "border-line bg-card hover:border-brand/40",
+      pulled && "scale-[1.03] border-brand/60",
     );
   return (
     <fieldset>
       <legend className="mb-4 text-sm font-medium text-ink-soft">{t("label")}</legend>
-      <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => onChange(-2)} aria-label={label(-2)} className={cx(side(value !== undefined && value < 0), "justify-start text-start")}>
+      <div {...swipe.handlers} className="grid touch-pan-y grid-cols-2 gap-3 transition-transform duration-300" style={swipe.style} data-testid="tradeoff-deck">
+        <button type="button" onClick={() => onChange(-2)} aria-label={label(-2)} className={cx(side(value !== undefined && value < 0, swipe.pull === "start"), "justify-start text-start")}>
           {a}
         </button>
-        <button type="button" onClick={() => onChange(2)} aria-label={label(2)} className={cx(side(value !== undefined && value > 0), "justify-end text-end")}>
+        <button type="button" onClick={() => onChange(2)} aria-label={label(2)} className={cx(side(value !== undefined && value > 0, swipe.pull === "end"), "justify-end text-end")}>
           {b}
         </button>
       </div>
+      <p className="mt-2 hidden text-center text-xs text-ink-faint pointer-coarse:block">{tj("swipeHint")}</p>
 
       <div className="relative mx-auto mt-6 max-w-md px-2">
         <div
