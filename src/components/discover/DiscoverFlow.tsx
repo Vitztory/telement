@@ -18,6 +18,9 @@ import {
 import { CHAPTERS, CONTENT, QUESTIONS } from "@/content";
 import { ArrowIcon, BackIcon, Button, Eyebrow, cx } from "@/components/ui";
 import { userActions, useUserState } from "@/state/userStore";
+import { usePilot } from "@/state/pilotStore";
+import { PilotConsent } from "@/components/pilot/PilotConsent";
+import { PilotContact } from "@/components/pilot/PilotContact";
 import { QuestionInput } from "./QuestionInput";
 import { FogMap } from "./FogMap";
 import { HypothesisCheckpoint } from "./HypothesisCheckpoint";
@@ -29,8 +32,11 @@ const STEPS: JourneyStep[] = buildJourney(CHAPTERS);
 
 export function DiscoverFlow() {
   const state = useUserState();
+  const pilot = usePilot();
   const t = useTranslations("Common");
-  if (!state) return <p className="py-20 text-center text-ink-soft">{t("loading")}</p>;
+  if (!state || pilot.enabled === null) return <p className="py-20 text-center text-ink-soft">{t("loading")}</p>;
+  // While the pilot runs, ask once (join or continue privately) before anything else.
+  if (pilot.enabled && !pilot.choice) return <PilotConsent />;
   return <Flow state={state} />;
 }
 
@@ -53,6 +59,9 @@ function Flow({ state }: { state: UserState }) {
   const [index, setIndex] = useState(() => initialJourneyStep(steps, state.answers));
   const [direction, setDirection] = useState<"forward" | "back">("forward");
   const [mapOpen, setMapOpen] = useState(false);
+  const [contactOutcome, setContactOutcome] = useState<"saved" | "left" | "underage" | null>(null);
+  const pilot = usePilot();
+  const tp = useTranslations("Pilot");
   const t = useTranslations("Discover");
   const tj = useTranslations("Journey");
   const step = steps[index];
@@ -139,7 +148,16 @@ function Flow({ state }: { state: UserState }) {
               }}
             />
           )}
-          {step.type === "finish" && (
+          {step.type === "finish" && pilot.enabled && pilot.choice?.status === "joined" && !pilot.choice.contact && !contactOutcome && (
+            // Pilot participants leave contact details before the results are revealed.
+            <PilotContact onDone={setContactOutcome} />
+          )}
+          {step.type === "finish" && contactOutcome === "underage" && (
+            <p role="status" className="mb-4 rounded-2xl bg-opportunity-soft px-4 py-3 text-sm text-ink">
+              {tp("underage")}
+            </p>
+          )}
+          {step.type === "finish" && !(pilot.enabled && pilot.choice?.status === "joined" && !pilot.choice.contact && !contactOutcome) && (
             <FinishClimax
               analysis={analysis}
               state={state}

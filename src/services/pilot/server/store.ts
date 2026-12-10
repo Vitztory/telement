@@ -1,0 +1,176 @@
+import "server-only";
+import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
+import { CONTENT } from "@/content";
+import type { TimedJourneyEvent } from "../events";
+import type { ContactInput } from "../schema";
+import { deletions, experiments, journeyEvents, participants, pilotSchema, sessions } from "./db/schema";
+
+export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
+export type Participant = typeof participants.$inferSelect;
+export type Session = typeof sessions.$inferSelect;
+
+/** Bump when scoring or matching rules change, so stored profiles can be told apart. */
+export const METHODOLOGY_VERSION = "2026-12";
+
+/** The profile is always recomputed here with the app's own engine; values sent by the browser are never trusted. */
+function computed(answers: AnswerMap) {
+  const a = analyze({ answers, checkIns: [] }, CONTENT);
+  return { profile: a.profile, patterns: a.patterns, pathways: a.pathways, answeredCount: a.profile.answeredCount };
+}
+
+export class PilotStore {
+  constructor(private db: PilotDb) {}
+
+  async createParticipant(input: { tokenHash: string; locale: string; regionId?: string; consentVersion: string; now?: Date }) {
+    const now = input.now ?? new Date();
+    return this.db.transaction(async (tx) => {
+      const [p] = await tx
+        .insert(participants)
+        .values({ tokenHash: input.tokenHash, locale: input.locale, regionId: input.regionId ?? null, adultConfirmed: true, consentVersion: input.consentVersion, consentAt: now, createdAt: now, lastSeenAt: now })
+        .returning({ id: participants.id });
+      const [s] = await tx.insert(sessions).values(this.emptySession(p.id, now)).returning({ id: sessions.id });
+      return { participantId: p.id, sessionId: s.id };
+    });
+  }
+
+  private emptySession(participantId: string, now: Date) {
+    const c = computed({});
+    return { participantId, createdAt: now, updatedAt: now, stateVersion: USER_STATE_VERSION, methodologyVersion: METHODOLOGY_VERSION, answers: {}, ...c };
+  }
+
+  async participantByTokenHash(tokenHash: string): Promise<Participant | null> {
+    const [p] = await this.db.select().from(participants).where(eq(participants.tokenHash, tokenHash)).limit(1);
+    return p ?? null;
+  }
+
+  async touch(participantId: string, regionId?: string) {
+    await this.db
+      .update(participants)
+      .set({ lastSeenAt: new Date(), ...(regionId ? { regionId } : {}) })
+      .where(eq(participants.id, participantId));
+  }
+
+  async currentSessionId(participantId: string): Promise<string> {
+    const [s] = await this.db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(and(eq(sessions.participantId, participantId), eq(sessions.isCurrent, true)))
+      .orderBy(desc(sessions.createdAt))
+      .limit(1);
+    if (s) return s.id;
+    const [created] = await this.db.insert(sessions).values(this.emptySession(participantId, new Date())).returning({ id: sessions.id });
+    return created.id;
+  }
+
+  /** "Start over": closes the current session and opens a new, empty one. */
+  async restartSession(participantId: string): Promise<string> {
+    await this.db.update(sessions).set({ isCurrent: false }).where(and(eq(sessions.participantId, participantId), eq(sessions.isCurrent, true)));
+    const [s] = await this.db.insert(sessions).values(this.emptySession(participantId, new Date())).returning({ id: sessions.id });
+    return s.id;
+  }
+
+  async saveSnapshot(sessionId: string, answers: AnswerMap) {
+    await this.db
+      .update(sessions)
+      .set({ answers, ...computed(answers), updatedAt: new Date() })
+      .where(eq(sessions.id, sessionId));
+  }
+
+  /**
+   * Applies a batch from the browser: events in order (a "restart" opens a new session), then the
+   * latest answers snapshot on whichever session is current at the end. Returns that session ID.
+   */
+  async applySync(participantId: string, answers: AnswerMap, events: TimedJourneyEvent[]): Promise<string> {
+    let sessionId = await this.currentSessionId(participantId);
+    for (const e of events) {
+      if (e.type === "restart") sessionId = await this.restartSession(participantId);
+      const { at, ...payload } = e;
+      await this.db.insert(journeyEvents).values({ participantId, sessionId, occurredAt: new Date(at), type: e.type, payload });
+      if (e.type === "finish") await this.db.update(sessions).set({ completedAt: new Date() }).where(and(eq(sessions.id, sessionId), sql`${sessions.completedAt} is null`));
+      if (e.type === "experiment" || e.type === "finishCta") {
+        const status = e.type === "experiment" && e.action === "dropped" ? "dropped" : "active";
+        await this.db
+          .insert(experiments)
+          .values({ participantId, sessionId, experimentId: e.experimentId, clusterId: e.clusterId, status, startedAt: new Date(at) })
+          .onConflictDoUpdate({ target: [experiments.participantId, experiments.experimentId], set: { status, sessionId, clusterId: e.clusterId } });
+      }
+      if (e.type === "checkIn")
+        await this.db
+          .update(experiments)
+          .set({ status: "completed", completedAt: new Date(at) })
+          .where(and(eq(experiments.participantId, participantId), eq(experiments.experimentId, e.experimentId)));
+    }
+    await this.saveSnapshot(sessionId, answers);
+    await this.touch(participantId);
+    return sessionId;
+  }
+
+  async setContact(participantId: string, c: ContactInput) {
+    await this.db
+      .update(participants)
+      .set({ firstName: c.firstName, phone: c.phone, email: c.email, age: c.age, contactAt: new Date() })
+      .where(eq(participants.id, participantId));
+  }
+
+  /** Deletes the participant and, by cascade, every session, event and experiment. Logs only that it happened. */
+  async deleteParticipant(participantId: string, reason: "user" | "underage" | "retention") {
+    await this.db.transaction(async (tx) => {
+      const gone = await tx.delete(participants).where(eq(participants.id, participantId)).returning({ id: participants.id });
+      if (gone.length) await tx.insert(deletions).values({ reason });
+    });
+  }
+
+  /** Retention: deletes everyone who joined before `cutoff`. Returns how many were deleted. */
+  async purgeOlderThan(cutoff: Date): Promise<number> {
+    return this.db.transaction(async (tx) => {
+      const gone = await tx.delete(participants).where(lt(participants.createdAt, cutoff)).returning({ id: participants.id });
+      if (gone.length) await tx.insert(deletions).values(gone.map(() => ({ reason: "retention" })));
+      return gone.length;
+    });
+  }
+
+  async exportData() {
+    const [ps, ss, es, xs] = await Promise.all([
+      this.db.select().from(participants).orderBy(asc(participants.createdAt)),
+      this.db.select().from(sessions).orderBy(asc(sessions.createdAt)),
+      this.db.select().from(journeyEvents).orderBy(asc(journeyEvents.id)),
+      this.db.select().from(experiments).orderBy(asc(experiments.startedAt)),
+    ]);
+    // Never export the cookie token hash.
+    const participantsOut = ps.map((p) => {
+      const copy: Partial<Participant> = { ...p };
+      delete copy.tokenHash;
+      return copy as Omit<Participant, "tokenHash">;
+    });
+    return { participants: participantsOut, sessions: ss, events: es, experiments: xs };
+  }
+
+  async deletionCount(): Promise<number> {
+    const [r] = await this.db.select({ n: sql<number>`count(*)::int` }).from(deletions);
+    return r.n;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The one store this server uses: Postgres when DATABASE_URL is set, otherwise none (pilot off).
+// ---------------------------------------------------------------------------
+
+let store: PilotStore | null | undefined;
+let override: PilotStore | null | undefined;
+
+export async function getPilotStore(): Promise<PilotStore | null> {
+  if (override !== undefined) return override;
+  if (store !== undefined) return store;
+  const url = process.env.DATABASE_URL;
+  if (!url) return (store = null);
+  const { createPostgresDb } = await import("./db/client");
+  store = new PilotStore(createPostgresDb(url));
+  return store;
+}
+
+/** Tests only: use a given store (e.g. PGlite), or `undefined` to go back to the environment. */
+export function setPilotStoreForTests(s: PilotStore | null | undefined) {
+  override = s;
+}

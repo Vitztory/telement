@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toggleWithSwap, type Answer, type MultiChoiceQuestion, type Question } from "@/domain";
+import { logPilotEvent } from "@/state/pilotStore";
 import { Badge, CheckIcon, cx } from "@/components/ui";
 
 /**
@@ -173,6 +174,7 @@ function MultiPicker({
   const toggle = (id: string) => {
     const { next, swappedOut } = toggleWithSwap(selected, id, question.maxSelect);
     setSwap((prev) => (swappedOut ? { in: id, out: swappedOut, n: (prev?.n ?? 0) + 1 } : null));
+    if (swappedOut) logPilotEvent({ type: "swap", questionId: question.id, in: id, out: swappedOut });
     onChange(next.length ? { kind: "multi", optionIds: next } : undefined);
   };
   useEffect(() => {
@@ -185,6 +187,7 @@ function MultiPicker({
       const id = question.options[n - 1].id;
       const { next, swappedOut } = toggleWithSwap(selected, id, question.maxSelect);
       setSwap((prev) => (swappedOut ? { in: id, out: swappedOut, n: (prev?.n ?? 0) + 1 } : null));
+    if (swappedOut) logPilotEvent({ type: "swap", questionId: question.id, in: id, out: swappedOut });
       onChange(next.length ? { kind: "multi", optionIds: next } : undefined);
     };
     window.addEventListener("keydown", onKey);

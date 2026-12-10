@@ -181,7 +181,7 @@ describe("Hypothesis Machine checkpoint", () => {
 });
 
 describe("real-world beat", () => {
-  it("each choice is one tap, and it promises nothing is saved", () => {
+  it("each choice is one tap, and it says only the choice is saved, for pilot participants", () => {
     const onChoose = vi.fn<(s: BeatStatus) => void>();
     renderIn("en", <RealWorldBeat onChoose={onChoose} />);
     fireEvent.click(screen.getByRole("button", { name: "I did it" }));
@@ -189,7 +189,7 @@ describe("real-world beat", () => {
     fireEvent.click(screen.getByRole("button", { name: "Skip" }));
     expect(onChoose.mock.calls.map((c) => c[0])).toEqual(["done", "later", "skipped"]);
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(screen.getByText("Nothing you notice here is saved or sent.")).toBeTruthy();
+    expect(screen.getByText(/Only the button you pick is saved, and only if you joined the pilot/)).toBeTruthy();
   });
 });
 

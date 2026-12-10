@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { directionFor, routing } from "@/i18n/routing";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
+import { PilotSync } from "@/components/pilot/PilotSync";
 import "../globals.css";
 
 // Plus Jakarta Sans for Latin text; Rubik covers Hebrew (and is the primary face on Hebrew pages).
@@ -44,6 +45,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
           <Header />
           <main id="main" className="flex-1 py-8 sm:py-12">{children}</main>
           <Footer />
+          <PilotSync />
         </NextIntlClientProvider>
       </body>
     </html>

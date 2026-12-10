@@ -7,6 +7,7 @@ import { buildTextSummary, downloadExport, readImportFile } from "@/services/pro
 import { Button } from "@/components/ui";
 import { useLabels } from "@/components/shared/labels";
 import { userActions } from "@/state/userStore";
+import { PilotPanel } from "@/components/pilot/PilotPanel";
 
 /** Export / import / copy-summary / reset. */
 export function DataPanel({ state, analysis }: { state: UserState; analysis: Analysis }) {
@@ -79,6 +80,7 @@ export function DataPanel({ state, analysis }: { state: UserState; analysis: Ana
           {t("reset")}
         </Button>
       </div>
+      <PilotPanel />
       {message && (
         <p role="status" className={message.kind === "ok" ? "text-sm font-medium text-opportunity-deep" : "text-sm font-medium text-danger"}>
           {message.text}

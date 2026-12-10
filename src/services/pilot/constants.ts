@@ -1,0 +1,15 @@
+/**
+ * Pilot ("join the pilot") settings shared by client and server. Change CONSENT_VERSION whenever
+ * the consent wording or what we store changes, so every stored consent can be traced to its text.
+ */
+export const CONSENT_VERSION = "2026-12-10";
+/** Pilot data is deleted automatically after this many days (the privacy page says "12 months"). */
+export const RETENTION_DAYS = 365;
+/** Server storage is for adults only; younger people use the app privately in their browser. */
+export const MIN_PILOT_AGE = 18;
+export const MAX_AGE = 99;
+/** httpOnly cookie that identifies a pilot participant (holds a random token; only its hash is stored). */
+export const PILOT_COOKIE = "ec_pilot";
+export const ADMIN_COOKIE = "ec_admin";
+export const SYNC_MAX_BYTES = 64_000;
+export const SYNC_MAX_EVENTS = 200;

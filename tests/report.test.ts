@@ -226,11 +226,39 @@ describe("privacy and i18n", () => {
     expect(Object.keys(ui("he").Report).sort()).toEqual(Object.keys(ui("en").Report).sort());
   });
 
-  it("privacy copy mentions the email report and that the address is never saved", () => {
-    expect(ui("en").Footer.privacy).toMatch(/email yourself a report/);
-    expect(ui("en").Footer.privacy).toMatch(/never save your email address/);
-    expect(ui("he").Footer.privacy).toMatch(/דוח במייל/);
-    expect(ui("he").Data.body).toMatch(/לא שומרים/);
+  it("privacy copy is truthful: local by default, server only for 18+ pilot participants, report address never saved", () => {
+    const en = ui("en"), he = ui("he");
+    expect(en.Footer.privacy).toMatch(/By default.*stay in this browser/);
+    expect(en.Footer.privacy).toMatch(/18 or older and choose to join the pilot/);
+    expect(en.Footer.privacy).toMatch(/never save the address you email a report to/);
+    expect(he.Footer.privacy).toMatch(/כברירת מחדל/);
+    expect(he.Footer.privacy).toMatch(/פיילוט \(מגיל 18\)/);
+    expect(he.Footer.privacy).toMatch(/דוח במייל אנחנו לא שומרים/);
+    for (const m of [en, he]) expect(m.Data.body).toMatch(/pilot|פיילוט/);
+    expect(en.Data.body).toMatch(/check-in notes stay here/);
+    expect(he.Data.body).toMatch(/ההערות בצ'ק־אין נשארות כאן/);
+    expect(en.Journey.beatPrivacy).toMatch(/only if you joined the pilot/);
+    expect(he.Journey.beatPrivacy).toMatch(/רק אם הצטרפת לפיילוט/);
+    // Old absolute promises that are no longer true for pilot participants are gone.
+    const all = JSON.stringify(en) + JSON.stringify(he);
+    for (const stale of ["Everything stays with you", "Nothing you notice here is saved or sent", "הכול נשמר אצלך, בדפדפן הזה", "שום דבר ממה ששמת לב אליו כאן לא נשמר"]) expect(all).not.toContain(stale);
+  });
+
+  it("consent copy names the age limit, what is stored and the follow-up contact", () => {
+    for (const l of ["en", "he"]) {
+      const p = ui(l).Pilot;
+      expect(p.adult).toMatch(/18/);
+      expect(p.agree).toMatch(/contact|לפנות/);
+      expect(p.keep).toMatch(/12/);
+      expect(p.neverNotes.length).toBeGreaterThan(5);
+    }
+  });
+
+  it("the report links to the privacy page when the app URL is known", async () => {
+    const m = await loadMessages("en");
+    const r = renderReport(payload("en"), m, { date: "1 December 2026", appUrl: "https://example.org/", channel: "email" });
+    expect(r.text).toContain("https://example.org/en/privacy");
+    expect(r.html).toContain("https://example.org/en/privacy");
   });
 
   it("the client never persists the email address", () => {

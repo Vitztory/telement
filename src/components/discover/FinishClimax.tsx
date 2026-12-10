@@ -9,6 +9,7 @@ import { ArrowIcon, BackIcon, Button, SparkIcon, buttonClass } from "@/component
 import { useLabels } from "@/components/shared/labels";
 import { markRevealSeen } from "@/components/profile/ProfileReveal";
 import { userActions } from "@/state/userStore";
+import { logPilotEvent } from "@/state/pilotStore";
 import { FogMap } from "./FogMap";
 
 /**
@@ -43,10 +44,12 @@ export function FinishClimax({
 
   useEffect(() => {
     markRevealSeen();
+    logPilotEvent({ type: "finish" });
   }, []);
 
   const start = () => {
     if (!starter) return;
+    logPilotEvent({ type: "finishCta", experimentId: starter.experimentId, clusterId: starter.clusterId });
     userActions.addExperiment(starter.experimentId, starter.clusterId);
     router.push("/experiments");
   };

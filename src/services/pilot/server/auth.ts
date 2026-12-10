@@ -1,0 +1,83 @@
+import "server-only";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { NextResponse } from "next/server";
+import { ADMIN_COOKIE, PILOT_COOKIE } from "../constants";
+import type { Participant, PilotStore } from "./store";
+
+const sha256 = (v: string) => createHash("sha256").update(v).digest();
+export const hashToken = (token: string) => sha256(token).toString("hex");
+export const newToken = () => randomBytes(32).toString("base64url");
+
+export function readCookie(request: Request, name: string): string | undefined {
+  const header = request.headers.get("cookie") ?? "";
+  for (const part of header.split(";")) {
+    const [k, ...v] = part.trim().split("=");
+    if (k === name) return decodeURIComponent(v.join("="));
+  }
+  return undefined;
+}
+
+/** Client IP, used only in memory for rate limiting. Never stored. */
+export const clientKey = (request: Request) =>
+  request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip") || "local";
+
+const secure = (request: Request) => new URL(request.url).protocol === "https:" || process.env.NODE_ENV === "production";
+
+export function setPilotCookie(res: NextResponse, request: Request, token: string) {
+  res.cookies.set(PILOT_COOKIE, token, { httpOnly: true, secure: secure(request), sameSite: "lax", path: "/api/pilot", maxAge: 60 * 60 * 24 * 365 });
+}
+export function clearPilotCookie(res: NextResponse, request: Request) {
+  res.cookies.set(PILOT_COOKIE, "", { httpOnly: true, secure: secure(request), sameSite: "lax", path: "/api/pilot", maxAge: 0 });
+}
+
+export async function participantFrom(request: Request, store: PilotStore): Promise<Participant | null> {
+  const token = readCookie(request, PILOT_COOKIE);
+  if (!token || token.length < 20 || token.length > 100) return null;
+  return store.participantByTokenHash(hashToken(token));
+}
+
+// ---------------------------------------------------------------------------
+// Admin: one shared password (server env), then a signed, short-lived httpOnly session cookie.
+// ---------------------------------------------------------------------------
+
+const ADMIN_SESSION_HOURS = 8;
+
+export function adminConfig(env: Record<string, string | undefined> = process.env) {
+  const password = env.ADMIN_PASSWORD ?? "";
+  const secret = env.ADMIN_SESSION_SECRET ?? "";
+  return { enabled: password.length >= 12 && secret.length >= 32, password, secret };
+}
+
+export function checkAdminPassword(input: string, env = process.env): boolean {
+  const c = adminConfig(env);
+  if (!c.enabled) return false;
+  return timingSafeEqual(sha256(input), sha256(c.password));
+}
+
+const sign = (payload: string, secret: string) => createHmac("sha256", secret).update(payload).digest("base64url");
+
+export function createAdminSession(env = process.env, now = Date.now()): string {
+  const payload = `v1.${now + ADMIN_SESSION_HOURS * 3600_000}`;
+  return `${payload}.${sign(payload, adminConfig(env).secret)}`;
+}
+
+export function verifyAdminSession(value: string | undefined, env = process.env, now = Date.now()): boolean {
+  const c = adminConfig(env);
+  if (!c.enabled || !value) return false;
+  const i = value.lastIndexOf(".");
+  if (i < 0) return false;
+  const payload = value.slice(0, i);
+  const sig = Buffer.from(value.slice(i + 1));
+  const expected = Buffer.from(sign(payload, c.secret));
+  if (sig.length !== expected.length || !timingSafeEqual(sig, expected)) return false;
+  const [v, exp] = payload.split(".");
+  return v === "v1" && Number(exp) > now;
+}
+
+export function setAdminCookie(res: NextResponse, request: Request, value: string) {
+  res.cookies.set(ADMIN_COOKIE, value, { httpOnly: true, secure: secure(request), sameSite: "strict", path: "/", maxAge: ADMIN_SESSION_HOURS * 3600 });
+}
+export function clearAdminCookie(res: NextResponse, request: Request) {
+  res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, secure: secure(request), sameSite: "strict", path: "/", maxAge: 0 });
+}
+export const isAdminRequest = (request: Request) => verifyAdminSession(readCookie(request, ADMIN_COOKIE));

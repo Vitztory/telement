@@ -89,7 +89,7 @@ A playful layer **around** the engine. It reads the engine's output and never ch
   - Reaching the finish counts as having seen the Profile reveal.
 - **State:**
   - `hypotheses` and `beat` are optional `UserState` fields, stored only in this browser.
-  - They're included in export/import, and cleared by "Start over" and "Clear all data".
+  - They're included in export/import, and cleared by "Start over" and "Clear this device".
 - **Tests:**
   - `tests/journey.test.ts` (logic and engine-unchanged).
   - `tests/journey-store.test.ts`.
@@ -227,7 +227,41 @@ On the Profile, people can email themselves a clean summary or download the same
 
 ## Data & privacy
 
-Progress is stored only in the browser (`localStorage`); there are no accounts and no analytics or tracking tools.
-"Clear all data" removes everything the app stores: answers, experiments, check-ins, cached AI text, and the UI-only
+By default, progress is stored only in the browser (`localStorage`); there are no accounts and no analytics or tracking tools.
+"Clear this device" removes everything the app stores locally: answers, experiments, check-ins, cached AI text, and the UI-only
 keys (ticked experiment steps, "reveal seen"). A test (`tests/clear-all.test.ts`) guards this. Users can export a JSON file (full state plus a readable
-snapshot of scores and pathways) and import it on another device.
+snapshot of scores and pathways) and import it on another device. The only exception is the opt-in pilot below.
+
+## Pilot (optional, server storage)
+
+When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, nothing changes: the pilot UI never shows and no request is made except a status check.
+
+**Flow**
+1. Before Discover, a consent screen offers two equal choices: **Join the pilot** (needs "I'm 18 or older" + consent, including being contacted) or **Continue privately** (sends nothing, ever).
+2. Participants' answers and journey events sync in the background (debounced, plus a `keepalive` flush when the tab hides).
+3. At the end of Discover, before the results, participants leave a first name, age and WhatsApp or email (at least one). Under 18: the details are never sent, the server data is deleted, and the person continues privately. "Leave the pilot" is always available.
+4. Profile → Your data, and `/privacy`, have **Delete my data from our server** (separate from "Clear this device").
+
+**What's stored** (`src/services/pilot/server/db/schema.ts`, Supabase Postgres, EU):
+- `participants`: consent version + time, locale, region, 18+ confirmation, contact details (after Discover), and the sha256 hash of a random device token. No IP, no user agent.
+- `sessions`: the answers plus the profile, patterns and pathways **recomputed on the server** with `analyze()`; the browser's own profile is never trusted. "Start over" or "Clear this device" opens a new session.
+- `journey_events`: answers, swaps, hunch reactions, the real-world check choice, experiments added/dropped, check-in ratings (never notes), finish and the finish CTA.
+- `experiments`: experiments picked, and whether a check-in happened.
+- `deletions`: only the date and reason (user / underage / retention) of each deletion.
+
+**Security**
+- Strict Zod schemas for every route (`src/services/pilot/schema.ts`, `events.ts`): only whitelisted IDs from our content, no free text except name/phone/email, no extra fields, size caps (2 KB join, 64 KB sync).
+- Same-origin checks on writes; in-memory rate limits per IP or participant (join, sync, contact, delete, admin login, export).
+- The device cookie (`ec_pilot`) is random, httpOnly, `Secure` in production, `SameSite=Lax` and scoped to `/api/pilot`; the database only has its hash.
+- The database is reached only from server modules marked `server-only`, with a server-only `DATABASE_URL`. Row-level security is enabled with no policies, and the `anon`/`authenticated` roles get no grants, so Supabase's public API can't read anything (`drizzle/0001_pilot_security.sql`). A test checks that no secret is exposed through `NEXT_PUBLIC_` and that client components never import the server modules.
+- Retention: a daily Vercel Cron (`vercel.json`) calls `/api/cron/retention` with `CRON_SECRET` and deletes participants older than 12 months.
+
+**Admin**: `/admin` (not localized, `noindex`) asks for `ADMIN_PASSWORD`, then sets an 8-hour signed, httpOnly, `SameSite=Strict` cookie. It shows totals, the latest sessions, and exports via `/api/admin/export?format=csv|json`. The CSV has one row per session (formula-safe for spreadsheets); the JSON has every table.
+
+**Setup**
+1. Create a Supabase project in an **EU region**. Copy the **Transaction pooler** connection string (Connect → ORMs/URI) into `DATABASE_URL`.
+2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql` and then `drizzle/0001_pilot_security.sql` into the Supabase SQL editor.
+3. Set `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `CRON_SECRET` and optionally `PRIVACY_CONTACT_EMAIL` in Vercel (server-side env vars), then redeploy.
+4. If you change what's stored or the consent text, bump `CONSENT_VERSION` in `src/services/pilot/constants.ts` (participants are asked again) and update `/privacy` (`Privacy` in `messages/*/ui.json`).
+
+Tests (`tests/pilot.test.ts`) run the real migrations on an in-memory Postgres (PGlite) and cover consent, sync, contact, deletion cascades, retention, admin sign-in and export; `tests/pilot.client.test.tsx` covers the consent and contact screens and what the browser sends.

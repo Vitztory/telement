@@ -130,6 +130,7 @@ export function renderReport(
   }
 
   const closing = [t("Report.aiNote"), t("Report.verify"), opts.channel === "email" ? t("Report.privacyEmail") : t("Report.privacyDownload")];
+  if (opts.appUrl) closing.push(t("Report.privacyMore", { url: `${opts.appUrl.replace(/\/+$/, "")}/${p.locale}/privacy` }));
   const subject = t("Report.subject");
   const title = t("Report.title");
   const intro = t("Report.intro");

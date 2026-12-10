@@ -15,6 +15,7 @@ import { CONTENT } from "@/content";
 import { profileRepository, STORAGE_KEY } from "@/services/storage";
 import { clearCachedInsights } from "@/services/ai/client";
 import { clearUiPrefs } from "./uiStore";
+import { logPilotEvent } from "./pilotStore";
 
 /**
  * Tiny client-side store for the user's progress.
@@ -81,10 +82,12 @@ export const userActions = {
       else delete answers[questionId];
       return { ...s, answers };
     });
+    logPilotEvent({ type: "answer", questionId, answer: answer ?? null });
   },
   /** "Start over": clears answers and the journey's hunch reactions and real-world check. */
   resetAnswers() {
     update((s) => ({ ...s, answers: {}, hypotheses: undefined, beat: undefined }));
+    logPilotEvent({ type: "restart" });
   },
   /** Records (or with `undefined`, removes) the reaction to the hunch shown after a chapter. UI-only, never scored. */
   setHypothesisReaction(checkpoint: ChapterId, id: string, reaction: HypothesisReaction | undefined) {
@@ -93,11 +96,15 @@ export const userActions = {
       const hypotheses = reaction ? [...rest, { checkpoint, id, reaction }] : rest;
       return { ...s, hypotheses: hypotheses.length ? hypotheses : undefined };
     });
+    logPilotEvent({ type: "hypothesis", checkpoint, hypothesisId: id, reaction: reaction ?? null });
   },
   setBeat(beat: BeatStatus) {
     update((s) => ({ ...s, beat }));
+    logPilotEvent({ type: "beat", status: beat });
   },
   addExperiment(experimentId: string, clusterId: string) {
+    if (!getSnapshot().experiments.some((e) => e.experimentId === experimentId && e.status !== "dropped"))
+      logPilotEvent({ type: "experiment", action: "added", experimentId, clusterId });
     update((s) =>
       s.experiments.some((e) => e.experimentId === experimentId && e.status !== "dropped")
         ? s
@@ -111,6 +118,8 @@ export const userActions = {
     );
   },
   dropExperiment(experimentId: string) {
+    const dropped = getSnapshot().experiments.find((e) => e.experimentId === experimentId);
+    if (dropped) logPilotEvent({ type: "experiment", action: "dropped", experimentId, clusterId: dropped.clusterId });
     update((s) => ({ ...s, experiments: s.experiments.filter((e) => e.experimentId !== experimentId) }));
   },
   addCheckIn(input: Omit<CheckIn, "id" | "createdAt">) {
@@ -121,6 +130,8 @@ export const userActions = {
         e.experimentId === input.experimentId ? { ...e, status: "completed" } : e,
       ),
     }));
+    // Ratings only: the free-text note never leaves this device.
+    logPilotEvent({ type: "checkIn", experimentId: input.experimentId, energy: input.energy, ease: input.ease, wantMore: input.wantMore });
   },
   /** Manual Global / Israel choice (overrides the location answer and language default). */
   setRegion(regionId: string) {
@@ -134,8 +145,12 @@ export const userActions = {
   replaceState(next: UserState) {
     update(() => next);
   },
-  /** "Clear all data": answers, experiments, check-ins, AI text and UI-only prefs (ticked steps, reveal seen). */
+  /**
+   * "Clear this device": answers, experiments, check-ins, AI text and UI-only prefs (ticked steps, reveal seen).
+   * Server data (pilot) is deleted separately, with "Delete my data from our server".
+   */
   clearAll() {
+    logPilotEvent({ type: "restart" });
     profileRepository.clear();
     clearCachedInsights();
     clearUiPrefs();
