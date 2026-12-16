@@ -45,6 +45,7 @@ export function PilotConsent() {
               <li>{t("storeAnswers")}</li>
               <li>{t("storeJourney")}</li>
               <li>{t("storeContact")}</li>
+              <li>{t("storeFeedback")}</li>
             </ul>
           </div>
           <div className="rounded-2xl bg-sunken p-4">

@@ -9,12 +9,13 @@ import { pilotSchema } from "@/services/pilot/server/db/schema";
 import { PilotStore, setPilotStoreForTests, type PilotDb } from "@/services/pilot/server/store";
 import { resetPilotLimitsForTests } from "@/services/pilot/server/limits";
 import { CONSENT_VERSION } from "@/services/pilot/constants";
-import { SESSION_COLUMNS, sessionRows, toCsv } from "@/services/pilot/server/export";
+import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, toCsv } from "@/services/pilot/server/export";
 import * as statusRoute from "@/app/api/pilot/route";
 import * as joinRoute from "@/app/api/pilot/join/route";
 import * as syncRoute from "@/app/api/pilot/sync/route";
 import * as contactRoute from "@/app/api/pilot/contact/route";
 import * as meRoute from "@/app/api/pilot/me/route";
+import * as feedbackRoute from "@/app/api/pilot/feedback/route";
 import * as loginRoute from "@/app/api/admin/login/route";
 import * as exportRoute from "@/app/api/admin/export/route";
 import * as retentionRoute from "@/app/api/cron/retention/route";
@@ -25,7 +26,7 @@ import * as retentionRoute from "@/app/api/cron/retention/route";
 
 let pg: PGlite;
 let store: PilotStore;
-const TABLES = ["participants", "sessions", "journey_events", "experiments", "deletions"];
+const TABLES = ["participants", "sessions", "journey_events", "experiments", "deletions", "pilot_feedback"];
 
 beforeAll(async () => {
   pg = new PGlite();
@@ -275,7 +276,7 @@ describe("retention", () => {
     vi.stubEnv("CRON_SECRET", "a-long-cron-secret-value");
     expect((await retentionRoute.GET(new Request(ORIGIN + "/api/cron/retention", { headers: { authorization: "Bearer wrong-secret-value-xx" } }))).status).toBe(401);
     const res = await retentionRoute.GET(new Request(ORIGIN + "/api/cron/retention", { headers: { authorization: "Bearer a-long-cron-secret-value" } }));
-    expect(await res.json()).toEqual({ ok: true, deleted: 1 });
+    expect(await res.json()).toEqual({ ok: true, deleted: 1, feedbackDeleted: 0 });
     expect(await count("participants")).toBe(1);
     expect((await pg.query<{ reason: string }>("select reason from deletions")).rows).toEqual([{ reason: "retention" }]);
   });
@@ -365,6 +366,135 @@ describe("admin: sign-in and export", () => {
 
   it("CSV quoting handles quotes, commas, newlines and formula prefixes", () => {
     expect(toCsv([{ a: 'say "hi", ok\nbye', b: "+972", c: "@x", d: 5 }])).toBe('﻿"a","b","c","d"\r\n"say ""hi"", ok\nbye","\'+972","\'@x","5"\r\n');
+  });
+});
+
+describe("pilot feedback", () => {
+  const send = (body: Record<string, unknown>, init: { cookie?: string; ip?: string; origin?: string } = {}) =>
+    feedbackRoute.POST(req("/api/pilot/feedback", { body, ...init }));
+  const rows = async () => (await pg.query<Record<string, unknown>>("select * from pilot_feedback order by created_at")).rows;
+
+  it("is refused while the pilot is off", async () => {
+    setPilotStoreForTests(null);
+    expect((await send({ locale: "he", clarityRating: "close" })).status).toBe(503);
+  });
+
+  it("anonymous ('Continue privately'): stored with no participant or session", async () => {
+    const res = await send({ locale: "he", clarityRating: "spotOn", whatWorked: "  השאלות היו ברורות  " });
+    expect(await res.json()).toEqual({ status: "ok", linked: false });
+    const [f] = await rows();
+    expect(f).toMatchObject({ locale: "he", clarity_rating: "spotOn", what_worked: "השאלות היו ברורות", what_missed: null, one_change: null, free_note: null, participant_id: null, session_id: null });
+  });
+
+  it("pilot participants: linked to the participant and their current session", async () => {
+    const cookie = await join();
+    const res = await send({ locale: "en", whatMissed: "The tradeoffs", oneChange: "Shorter chapter 3" }, { cookie });
+    expect(await res.json()).toEqual({ status: "ok", linked: true });
+    const [f] = await rows();
+    const p = (await pg.query<{ id: string }>("select id from participants")).rows[0];
+    const s = (await pg.query<{ id: string }>("select id from sessions where is_current")).rows[0];
+    expect(f).toMatchObject({ participant_id: p.id, session_id: s.id, locale: "en", clarity_rating: null, what_missed: "The tradeoffs", one_change: "Shorter chapter 3" });
+  });
+
+  it("needs a rating or at least one non-empty answer", async () => {
+    for (const body of [{ locale: "he" }, { locale: "he", whatWorked: "   ", whatMissed: "\n\t", oneChange: "" }, { locale: "he", clarityRating: null, freeNote: "\u202e" }]) {
+      const res = await send(body);
+      expect(res.status, JSON.stringify(body)).toBe(400);
+      expect((await res.json()).errors).toEqual(["empty"]);
+    }
+    expect(await rows()).toEqual([]);
+  });
+
+  it("validates: rating scale, 2,000 characters per field, known fields and locales only, body size", async () => {
+    const tooLong = await send({ locale: "he", whatWorked: "א".repeat(2001) });
+    expect(tooLong.status).toBe(400);
+    expect((await tooLong.json()).errors).toEqual(["tooLong"]);
+    expect((await send({ locale: "he", whatWorked: "א".repeat(2000) })).status).toBe(200);
+    for (const body of [
+      { locale: "he", clarityRating: "5" },
+      { locale: "fr", clarityRating: "close" },
+      { locale: "he", clarityRating: "close", participantId: "00000000-0000-0000-0000-000000000000" },
+      { locale: "he", clarityRating: "close", sessionId: "x" },
+      { locale: "he", whatWorked: 42 },
+      { clarityRating: "close" },
+    ])
+      expect((await send(body)).status, JSON.stringify(body)).toBe(400);
+    expect((await feedbackRoute.POST(req("/api/pilot/feedback", { raw: "x".repeat(25_000) }))).status).toBe(413);
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("cleans text: keeps line breaks and Hebrew, removes control and bidi-override characters", async () => {
+    await send({ locale: "he", freeNote: "שורה ראשונה\r\n\r\n\r\n\r\nשורה\u0007 שנייה \u202eהפוך\u202c 👩‍💻" });
+    expect((await rows())[0].free_note).toBe("שורה ראשונה\n\nשורה שנייה הפוך 👩‍💻");
+  });
+
+  it("rejects other websites and limits bursts per IP or participant", async () => {
+    expect((await send({ locale: "he", clarityRating: "close" }, { origin: "https://evil.example" })).status).toBe(403);
+    for (let i = 0; i < 8; i++) expect((await send({ locale: "he", clarityRating: "close" }, { ip: "192.0.2.9" })).status).toBe(200);
+    expect((await send({ locale: "he", clarityRating: "close" }, { ip: "192.0.2.9" })).status).toBe(429);
+    expect((await send({ locale: "he", clarityRating: "close" }, { ip: "192.0.2.10" })).status).toBe(200);
+  });
+
+  it("'Delete my data' deletes the participant's feedback; anonymous feedback stays", async () => {
+    const cookie = await join();
+    await send({ locale: "he", whatWorked: "MINE" }, { cookie });
+    await send({ locale: "he", whatWorked: "SOMEONE ELSE" });
+    await meRoute.DELETE(req("/api/pilot/me", { method: "DELETE", cookie }));
+    expect((await rows()).map((r) => r.what_worked)).toEqual(["SOMEONE ELSE"]);
+  });
+
+  it("'Start over' keeps feedback but links new feedback to the new session", async () => {
+    const cookie = await join();
+    await send({ locale: "he", clarityRating: "close" }, { cookie });
+    await syncRoute.POST(req("/api/pilot/sync", { cookie, body: { answers: {}, events: [{ type: "restart", at: at() }] } }));
+    await send({ locale: "he", clarityRating: "spotOn" }, { cookie });
+    const fb = await rows();
+    expect(fb).toHaveLength(2);
+    expect(fb[0].session_id).not.toBe(fb[1].session_id);
+  });
+
+  it("retention deletes feedback older than 12 months, linked or not", async () => {
+    const old = new Date(Date.now() - 400 * 24 * 3600_000);
+    await send({ locale: "he", whatWorked: "old anonymous" });
+    await send({ locale: "he", whatWorked: "new anonymous" });
+    await pg.query("update pilot_feedback set created_at = $1 where what_worked = 'old anonymous'", [old.toISOString()]);
+    expect(await store.purgeOlderThan(new Date(Date.now() - 365 * 24 * 3600_000))).toEqual({ participants: 0, feedback: 1 });
+    expect((await rows()).map((r) => r.what_worked)).toEqual(["new anonymous"]);
+  });
+
+  it("the database itself refuses empty feedback, unknown ratings and oversized text", async () => {
+    await expect(pg.query("insert into pilot_feedback (locale) values ('he')")).rejects.toThrow(/not_empty/);
+    await expect(pg.query("insert into pilot_feedback (locale, clarity_rating) values ('he', 'great')")).rejects.toThrow(/rating/);
+    await expect(pg.query("insert into pilot_feedback (locale, what_worked) values ('he', repeat('x', 2001))")).rejects.toThrow(/lengths/);
+    const { rows: r } = await pg.query<{ locale: string }>("insert into pilot_feedback (clarity_rating) values ('close') returning locale");
+    expect(r[0].locale).toBe("he");
+  });
+
+  it("admin export: feedback CSV (formula-safe) and feedback in JSON with the summary", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", "correct horse battery staple");
+    vi.stubEnv("ADMIN_SESSION_SECRET", "x".repeat(40));
+    const cookie = await join();
+    await contactRoute.POST(req("/api/pilot/contact", { cookie, body: { firstName: "Dana", email: "dana@example.com", age: 23 } }));
+    await send({ locale: "en", clarityRating: "notMe", whatMissed: '=cmd("x"), with "quotes"\nand a line' }, { cookie });
+    await send({ locale: "he", clarityRating: "spotOn" });
+    const admin = cookieOf(await loginRoute.POST(req("/api/admin/login", { body: { password: "correct horse battery staple" } })));
+    const get = (q: string, c?: string) => exportRoute.GET(new Request(`${ORIGIN}/api/admin/export?${q}`, { headers: c ? { cookie: c } : {} }));
+
+    expect((await get("format=csv&dataset=feedback")).status).toBe(401);
+    const res = await get("format=csv&dataset=feedback", admin);
+    expect(res.headers.get("content-disposition")).toMatch(/pilot-feedback-\d{4}-\d{2}-\d{2}\.csv/);
+    const csv = (await res.text()).replace(/^\uFEFF/, "");
+    expect(csv.startsWith(FEEDBACK_COLUMNS.map((c) => `"${c}"`).join(",") + "\r\n")).toBe(true);
+    expect(csv).toContain(`"'=cmd(""x""), with ""quotes""\nand a line"`);
+    expect(csv).toContain('"Dana"');
+    expect(csv.trim().split("\r\n")).toHaveLength(3);
+
+    const json = await (await get("format=json", admin)).json();
+    expect(json.feedback).toHaveLength(2);
+    expect(json.summary).toMatchObject({ feedback: 2, feedbackLinked: 1, feedbackRatings: { spotOn: 1, close: 0, notMe: 1 } });
+    // The sessions CSV is unchanged.
+    expect(((await (await get("format=csv", admin)).text()).replace(/^\uFEFF/, "")).startsWith('"participant_id"')).toBe(true);
+    expect(Object.keys(feedbackRows(await store.exportData())[0])).toEqual([...FEEDBACK_COLUMNS]);
   });
 });
 

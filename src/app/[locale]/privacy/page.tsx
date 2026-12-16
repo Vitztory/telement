@@ -52,6 +52,7 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("pilotJourney")}</li>
           <li>{t("pilotContact")}</li>
           <li>{t("pilotCookie")}</li>
+          <li>{t("pilotFeedback")}</li>
         </ul>
       </Section>
 
@@ -82,6 +83,10 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
 
       <Section title={t("underTitle")}>
         <p className={p}>{t("underBody")}</p>
+      </Section>
+
+      <Section title={t("feedbackTitle")}>
+        <p className={p}>{t("feedbackBody")}</p>
       </Section>
 
       <section id="delete" className="space-y-3 rounded-card border border-line bg-card p-5 shadow-soft">

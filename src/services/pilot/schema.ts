@@ -2,7 +2,7 @@ import { z } from "zod";
 import { QUESTIONS, REGION_IDS } from "@/content";
 import { isValidEmail } from "@/services/report/schema";
 import { AnswerSchema, TimedJourneyEventSchema } from "./events";
-import { CONSENT_VERSION, MAX_AGE, MIN_PILOT_AGE, SYNC_MAX_EVENTS } from "./constants";
+import { CONSENT_VERSION, FEEDBACK_MAX_CHARS, FEEDBACK_RATINGS, FEEDBACK_TEXT_FIELDS, MAX_AGE, MIN_PILOT_AGE, SYNC_MAX_EVENTS, type FeedbackRating } from "./constants";
 
 /** Request schemas for /api/pilot/*. Strict: unknown fields are rejected. */
 
@@ -88,6 +88,55 @@ export function validateContact(input: z.infer<typeof ContactRequestSchema>): Co
 }
 
 export const isUnderage = (age: number) => age < MIN_PILOT_AGE;
+
+// ---------------------------------------------------------------------------
+// Pilot feedback
+// ---------------------------------------------------------------------------
+
+/** Raw text is capped generously here; the real 2,000-character limit applies after cleaning. */
+const FeedbackText = z.string().max(FEEDBACK_MAX_CHARS * 2).optional().default("");
+
+export const FeedbackRequestSchema = z
+  .object({
+    locale: z.enum(["en", "he"]),
+    clarityRating: z.enum(FEEDBACK_RATINGS).nullable().optional().default(null),
+    whatWorked: FeedbackText,
+    whatMissed: FeedbackText,
+    oneChange: FeedbackText,
+    freeNote: FeedbackText,
+  })
+  .strict();
+
+export type FeedbackInput = {
+  locale: "en" | "he";
+  clarityRating: FeedbackRating | null;
+  whatWorked: string | null;
+  whatMissed: string | null;
+  oneChange: string | null;
+  freeNote: string | null;
+};
+export type FeedbackError = "empty" | "tooLong";
+
+/** Cleans free text: NFC, no control characters (line breaks kept), trimmed, at most two blank lines in a row. Empty → null. */
+export function cleanFeedbackText(v: string): string | null {
+  const s = v
+    .normalize("NFC")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/\t/g, " ")
+    .replace(/[ \u00a0]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return s ? s : null;
+}
+
+/** At least a rating or one non-empty text field; every text field at most 2,000 characters after cleaning. */
+export function validateFeedback(input: z.infer<typeof FeedbackRequestSchema>): { ok: true; feedback: FeedbackInput } | { ok: false; errors: FeedbackError[] } {
+  const texts = Object.fromEntries(FEEDBACK_TEXT_FIELDS.map((f) => [f, cleanFeedbackText(input[f])])) as Record<(typeof FEEDBACK_TEXT_FIELDS)[number], string | null>;
+  if (Object.values(texts).some((t) => t !== null && t.length > FEEDBACK_MAX_CHARS)) return { ok: false, errors: ["tooLong"] };
+  if (!input.clarityRating && Object.values(texts).every((t) => t === null)) return { ok: false, errors: ["empty"] };
+  return { ok: true, feedback: { locale: input.locale, clarityRating: input.clarityRating ?? null, ...texts } };
+}
 
 export type PilotStatusResponse = { enabled: boolean; joined: boolean; contact: boolean };
 export type PilotWriteStatus = "ok" | "invalid" | "unauthorized" | "rateLimited" | "unavailable" | "underage" | "error";

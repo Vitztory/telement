@@ -248,3 +248,103 @@ describe("Discover gate", () => {
     expect(screen.queryByRole("heading", { name: "Want to help us test Element Compass?" })).toBeNull();
   });
 });
+
+describe("pilot feedback form", () => {
+  const send = () => screen.getByRole("button", { name: "Send feedback" });
+
+  it("asks for at least a rating or one answer before sending", async () => {
+    const { FeedbackForm } = await import("@/components/pilot/FeedbackForm");
+    ui(<FeedbackForm />);
+    expect(screen.getByRole("heading", { name: /How's it going so far/ })).toBeTruthy();
+    await act(async () => fireEvent.click(send()));
+    expect(screen.getByText("Pick a rating or write something in one of the fields.")).toBeTruthy();
+    expect(calls).toEqual([]);
+  });
+
+  it("sends the rating and answers, then shows the thank-you instead of the form (no double send)", async () => {
+    const { FeedbackForm } = await import("@/components/pilot/FeedbackForm");
+    let release: () => void = () => {};
+    respond = () => ({ status: 200, body: { status: "ok", linked: false } });
+    const gate = new Promise<void>((r) => (release = r));
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => (await gate, realFetch(url, init))));
+    ui(<FeedbackForm />);
+    const pill = screen.getByRole("button", { name: "In the right direction" });
+    fireEvent.click(pill);
+    expect(pill.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(screen.getByLabelText("Where did the questions or suggestions miss you?"), { target: { value: "  The tradeoffs  " } });
+    fireEvent.click(send());
+    fireEvent.click(screen.getByRole("button", { name: "Sending…" }));
+    await act(async () => release());
+    expect(await screen.findByText("Thanks! Your feedback is saved and will help us improve the pilot.")).toBeTruthy();
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ url: "/api/pilot/feedback", method: "POST", body: { locale: "en", clarityRating: "close", whatWorked: "", whatMissed: "  The tradeoffs  ", oneChange: "", freeNote: "" } });
+    expect(screen.queryByRole("button", { name: "Send feedback" })).toBeNull();
+  });
+
+  it("a second tap on the same pill clears the rating", async () => {
+    const { FeedbackForm } = await import("@/components/pilot/FeedbackForm");
+    ui(<FeedbackForm />);
+    const pill = screen.getByRole("button", { name: "Spot on" });
+    fireEvent.click(pill);
+    fireEvent.click(pill);
+    expect(pill.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("keeps the answers and explains when sending fails", async () => {
+    const { FeedbackForm } = await import("@/components/pilot/FeedbackForm");
+    respond = () => ({ status: 429, body: { status: "rateLimited" } });
+    ui(<FeedbackForm />);
+    fireEvent.change(screen.getByLabelText("What felt clearest or most accurate?"), { target: { value: "Chapter 1" } });
+    await act(async () => fireEvent.click(send()));
+    expect(screen.getByText(/try again in a few minutes/)).toBeTruthy();
+    expect((screen.getByLabelText("What felt clearest or most accurate?") as HTMLTextAreaElement).value).toBe("Chapter 1");
+  });
+
+  it("tells pilot participants it's linked to their data, and everyone else that it's anonymous", async () => {
+    const { FeedbackForm } = await import("@/components/pilot/FeedbackForm");
+    const r = ui(<FeedbackForm />);
+    expect(screen.getByText(/without anything that identifies you/)).toBeTruthy();
+    r.unmount();
+    await joinNow();
+    ui(<FeedbackForm />);
+    expect(screen.getByText(/linked to your pilot data/)).toBeTruthy();
+  });
+
+  it("the footer link opens it in a dialog, and nothing shows while the pilot is off", async () => {
+    const { FeedbackTrigger } = await import("@/components/pilot/FeedbackDialog");
+    const r = ui(<FeedbackTrigger />);
+    fireEvent.click(screen.getByRole("button", { name: "Send pilot feedback" }));
+    const dialog = await screen.findByRole("dialog", { name: "Pilot feedback", hidden: true });
+    expect(dialog.querySelector("form")).toBeTruthy();
+    r.unmount();
+    resetPilotClientForTests({ enabled: false });
+    ui(<FeedbackTrigger />);
+    expect(screen.queryByRole("button", { name: "Send pilot feedback" })).toBeNull();
+  });
+});
+
+describe("feedback copy", () => {
+  it("uses the agreed Hebrew wording", async () => {
+    const he = (await loadMessages("he")) as { Feedback: Record<string, unknown> & { questions: Record<string, string>; ratings: Record<string, string> } };
+    const f = he.Feedback;
+    expect(f.title).toBe("איך החוויה עד כאן? נשמח לפידבק קצר");
+    expect(f.subtitle).toBe("המשוב עוזר לנו לדייק את הכלי עבור משתתפות ומשתתפים נוספים בפיילוט.");
+    expect(f.ratings).toEqual({ spotOn: "מדויק מאוד", close: "בכיוון", notMe: "פחות פגש אותי" });
+    expect(f.questions).toEqual({
+      whatWorked: "מה היה הכי ברור או מדויק בתהליך?",
+      whatMissed: "איפה הרגשתם שהשאלות או ההצעות פחות פגשו אתכם?",
+      oneChange: "אם אפשר היה לשנות דבר אחד — מה זה היה?",
+    });
+    expect(f.submit).toBe("שליחת פידבק");
+    expect(f.thanks).toBe("תודה! הפידבק נשמר ויעזור לנו לשפר את הפיילוט.");
+    expect(f.trigger).toBe("שליחת פידבק לפיילוט");
+  });
+
+  it("Hebrew feedback copy avoids gendered singular forms and slash forms", async () => {
+    const he = (await loadMessages("he")) as { Feedback: unknown };
+    const text = JSON.stringify(he.Feedback);
+    for (const bad of [/(^|[\s"])אתה[\s,.?!]/, /תוכל/, /הרגשת[\s?,.]/, /כתבת[\s?,.]/, /שלך/, /\/ת/, /\/י/, /\/ה/])
+      expect(text, String(bad)).not.toMatch(bad);
+  });
+});

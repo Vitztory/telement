@@ -15,6 +15,13 @@
       "when": 1796907315956,
       "tag": "0001_pilot_security",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797415375612,
+      "tag": "0002_pilot_feedback",
+      "breakpoints": true
     }
   ]
 }

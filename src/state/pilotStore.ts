@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { profileRepository } from "@/services/storage";
-import { CONSENT_VERSION, SYNC_MAX_EVENTS } from "@/services/pilot/constants";
+import { CONSENT_VERSION, SYNC_MAX_EVENTS, type FeedbackRating } from "@/services/pilot/constants";
 import type { JourneyEvent, TimedJourneyEvent } from "@/services/pilot/events";
 import type { PilotStatusResponse } from "@/services/pilot/schema";
 
@@ -195,6 +195,9 @@ async function post(url: string, body: unknown, method = "POST") {
 export type ContactInput = { firstName: string; phone: string; email: string; age: number };
 export type ContactResult = { status: "ok" } | { status: "invalid"; errors: string[] } | { status: "underage" } | { status: "error" };
 
+export type FeedbackDraft = { clarityRating: FeedbackRating | null; whatWorked: string; whatMissed: string; oneChange: string; freeNote?: string };
+export type FeedbackResult = "ok" | "empty" | "tooLong" | "rateLimited" | "error";
+
 export const pilotActions = {
   /** Explicit opt-in. Only called from the consent screen with both boxes ticked. */
   async join(locale: string): Promise<boolean> {
@@ -221,6 +224,21 @@ export const pilotActions = {
     const c = getChoice();
     if (c) setChoice({ ...c, contact: true });
     return { status: "ok" };
+  },
+  /**
+   * Sends pilot feedback. Anyone can send it; the server links it to the pilot data only if this
+   * browser joined (it reads the httpOnly cookie, so nothing about the participant is sent from here).
+   */
+  async sendFeedback(locale: string, draft: FeedbackDraft): Promise<FeedbackResult> {
+    const body = { locale: locale === "en" ? "en" : "he", clarityRating: draft.clarityRating, whatWorked: draft.whatWorked, whatMissed: draft.whatMissed, oneChange: draft.oneChange, freeNote: draft.freeNote ?? "" };
+    const r = await post("/api/pilot/feedback", body).catch(() => null);
+    if (!r) return "error";
+    if (r.ok) return "ok";
+    if (r.code === 429) return "rateLimited";
+    const errors = Array.isArray(r.data.errors) ? (r.data.errors as string[]) : [];
+    if (errors.includes("tooLong")) return "tooLong";
+    if (errors.includes("empty")) return "empty";
+    return "error";
   },
   /** Deletes everything our server holds for this device, then continues privately. Local data stays. */
   async deleteServerData(reason?: "underage"): Promise<boolean> {

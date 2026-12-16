@@ -14,6 +14,6 @@ export async function GET(request: Request) {
   if (secret.length < 16 || given.length !== expected.length || !timingSafeEqual(given, expected)) return NextResponse.json({ ok: false }, { status: 401 });
   const store = await getPilotStore();
   if (!store) return NextResponse.json({ ok: true, deleted: 0, reason: "disabled" });
-  const deleted = await store.purgeOlderThan(new Date(Date.now() - RETENTION_DAYS * 24 * 3600_000));
-  return NextResponse.json({ ok: true, deleted }, { headers: { "Cache-Control": "no-store" } });
+  const purged = await store.purgeOlderThan(new Date(Date.now() - RETENTION_DAYS * 24 * 3600_000));
+  return NextResponse.json({ ok: true, deleted: purged.participants, feedbackDeleted: purged.feedback }, { headers: { "Cache-Control": "no-store" } });
 }

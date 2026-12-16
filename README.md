@@ -242,12 +242,19 @@ When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, n
 3. At the end of Discover, before the results, participants leave a first name, age and WhatsApp or email (at least one). Under 18: the details are never sent, the server data is deleted, and the person continues privately. "Leave the pilot" is always available.
 4. Profile → Your data, and `/privacy`, have **Delete my data from our server** (separate from "Clear this device").
 
-**What's stored** (`src/services/pilot/server/db/schema.ts`, Supabase Postgres, EU):
+**What's stored** (`src/services/pilot/server/db/schema.ts`, Supabase Postgres, EU; `pilot_feedback` is described below):
 - `participants`: consent version + time, locale, region, 18+ confirmation, contact details (after Discover), and the sha256 hash of a random device token. No IP, no user agent.
 - `sessions`: the answers plus the profile, patterns and pathways **recomputed on the server** with `analyze()`; the browser's own profile is never trusted. "Start over" or "Clear this device" opens a new session.
 - `journey_events`: answers, swaps, hunch reactions, the real-world check choice, experiments added/dropped, check-in ratings (never notes), finish and the finish CTA.
 - `experiments`: experiments picked, and whether a check-in happened.
 - `deletions`: only the date and reason (user / underage / retention) of each deletion.
+
+**Pilot feedback** (`pilot_feedback`, `POST /api/pilot/feedback`, `drizzle/0002_pilot_feedback.sql`)
+- A card under the Discover finish screen, and a "Send pilot feedback" link in the footer that opens the same form in a dialog. Shown only while the pilot is on.
+- An optional quick rating (`spotOn` / `close` / `notMe`, the same scale as the hunches) and three optional short answers; at least one is required. 2,000 characters per field, after trimming and removing control and bidi-override characters (checked in the API and again by database constraints).
+- Anyone can send it. For pilot participants the server links it to their participant and current session from the httpOnly cookie (that's why the route is under `/api/pilot`, the cookie's path). Everyone else's feedback is stored with no participant or session; the form tells them not to include contact details.
+- "Delete my data" removes a participant's feedback (cascade); retention deletes all feedback older than 12 months.
+- Admin: a Feedback tile, ratings and "Latest feedback". Export: `?format=csv&dataset=feedback` (one row per submission, with the first name when linked); the JSON export includes a `feedback` array and feedback counts in `summary`.
 
 **Security**
 - Strict Zod schemas for every route (`src/services/pilot/schema.ts`, `events.ts`): only whitelisted IDs from our content, no free text except name/phone/email, no extra fields, size caps (2 KB join, 64 KB sync).
@@ -260,7 +267,7 @@ When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, n
 
 **Setup**
 1. Create a Supabase project in an **EU region**. Copy the **Transaction pooler** connection string (Connect → ORMs/URI) into `DATABASE_URL`.
-2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql` and then `drizzle/0001_pilot_security.sql` into the Supabase SQL editor.
+2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql`, `drizzle/0001_pilot_security.sql` and `drizzle/0002_pilot_feedback.sql` (in that order) into the Supabase SQL editor.
 3. Set `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `CRON_SECRET` and optionally `PRIVACY_CONTACT_EMAIL` in Vercel (server-side env vars), then redeploy.
 4. If you change what's stored or the consent text, bump `CONSENT_VERSION` in `src/services/pilot/constants.ts` (participants are asked again) and update `/privacy` (`Privacy` in `messages/*/ui.json`).
 

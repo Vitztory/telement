@@ -505,6 +505,7 @@
     "storeAnswers": "Your answers and the profile they add up to",
     "storeJourney": "Your reactions to the hunches, the real-world check, the experiments you pick and your check-in ratings",
     "storeContact": "Your first name, age, and a WhatsApp number or email (we ask at the end)",
+    "storeFeedback": "Feedback, if you choose to send it",
     "neverTitle": "We never save",
     "neverNotes": "Your check-in notes",
     "neverDevice": "Your IP address or device details",
@@ -555,7 +556,7 @@
     "metaTitle": "Privacy",
     "title": "Privacy, in plain words",
     "updated": "Last updated: {date}",
-    "intro": "Element Compass works without an account. By default, everything you do stays in this browser and we don't see it. There's one exception, and only you can turn it on: the pilot.",
+    "intro": "Element Compass works without an account. By default, your answers and results stay in this browser and we don't see them. Something reaches us only when you choose it: joining the pilot, sending feedback, emailing yourself a report, or turning on AI.",
     "defaultTitle": "Without the pilot",
     "defaultBody": "Your answers, profile, experiments and notes are saved only in this browser. We don't receive them. You can export them to a file, or delete them from your Profile.",
     "pilotTitle": "If you join the pilot",
@@ -564,6 +565,7 @@
     "pilotJourney": "Your steps in Discover: reactions to hunches, swapped picks, the real-world check, the experiments you choose, and your check-in ratings.",
     "pilotContact": "At the end: your first name, age, and a WhatsApp number or email.",
     "pilotCookie": "A random code in a cookie, so our server knows it's the same device. We store only a scrambled (hashed) version of it.",
+    "pilotFeedback": "Any feedback you send, linked to your pilot data.",
     "whyTitle": "Why",
     "whyBody": "To learn which parts of the tool actually help, to improve it, and to contact you about the pilot. Not for ads, and we don't sell or share it.",
     "neverTitle": "What we never save",
@@ -579,11 +581,45 @@
     "controlBody": "You can delete your pilot data anytime, with the button below or from your Profile. It's deleted right away. We keep only a note that a deletion happened (the date, nothing about you). Clearing this browser is a separate button on your Profile.",
     "underTitle": "Under 18",
     "underBody": "You can use everything privately, in your browser. We don't keep pilot data for anyone under 18. If you tell us you're under 18, we delete what was saved.",
+    "feedbackTitle": "Feedback",
+    "feedbackBody": "If you send feedback, we save your rating, what you write, and the app language. If you joined the pilot, it's linked to your pilot data and deleted with it. If you didn't, it's saved with nothing that identifies you, so please don't put your name or contact details in it. Because it isn't linked to you, we can't find it later to delete it on request; it's deleted automatically after 12 months.",
     "contactTitle": "Questions",
     "contactEmail": "Write to us at <a>{email}</a>.",
     "contactNone": "Reach the team through whoever shared the pilot with you.",
     "deleteTitle": "Delete my pilot data",
     "deleteNone": "This browser isn't in the pilot, so there's nothing of yours on our server.",
     "back": "Back to the app"
+  },
+  "Feedback": {
+    "title": "How's it going so far? We'd love some quick feedback",
+    "subtitle": "Your feedback helps us fine-tune the tool for other people in the pilot.",
+    "ratingLabel": "Quick rating: how accurate did it feel?",
+    "ratings": {
+      "spotOn": "Spot on",
+      "close": "In the right direction",
+      "notMe": "Didn't quite fit me"
+    },
+    "questions": {
+      "whatWorked": "What felt clearest or most accurate?",
+      "whatMissed": "Where did the questions or suggestions miss you?",
+      "oneChange": "If you could change one thing, what would it be?"
+    },
+    "optional": "Everything is optional. A rating or one sentence is enough.",
+    "submit": "Send feedback",
+    "sending": "Sending…",
+    "thanks": "Thanks! Your feedback is saved and will help us improve the pilot.",
+    "charCount": "{count} of {max} characters",
+    "errors": {
+      "empty": "Pick a rating or write something in one of the fields.",
+      "tooLong": "One of the answers is too long (2,000 characters max).",
+      "rateLimited": "That's a lot of feedback in a short time. Please try again in a few minutes.",
+      "error": "Couldn't send right now. Please try again."
+    },
+    "privacyJoined": "Saved on our server and linked to your pilot data. You can delete it with the rest from your Profile.",
+    "privacyAnon": "Saved on our server without anything that identifies you, so please don't include your name, phone or email.",
+    "privacyLink": "Privacy",
+    "trigger": "Send pilot feedback",
+    "dialogLabel": "Pilot feedback",
+    "close": "Close"
   }
 }

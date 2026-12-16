@@ -21,6 +21,7 @@ import { userActions, useUserState } from "@/state/userStore";
 import { usePilot } from "@/state/pilotStore";
 import { PilotConsent } from "@/components/pilot/PilotConsent";
 import { PilotContact } from "@/components/pilot/PilotContact";
+import { FeedbackCard } from "@/components/pilot/FeedbackDialog";
 import { QuestionInput } from "./QuestionInput";
 import { FogMap } from "./FogMap";
 import { HypothesisCheckpoint } from "./HypothesisCheckpoint";
@@ -158,18 +159,22 @@ function Flow({ state }: { state: UserState }) {
             </p>
           )}
           {step.type === "finish" && !(pilot.enabled && pilot.choice?.status === "joined" && !pilot.choice.contact && !contactOutcome) && (
-            <FinishClimax
-              analysis={analysis}
-              state={state}
-              onBack={back}
-              onRestart={() => {
-                if (window.confirm(t("restartConfirm"))) {
-                  userActions.resetAnswers();
-                  setDirection("back");
-                  setIndex(0);
-                }
-              }}
-            />
+            <>
+              <FinishClimax
+                analysis={analysis}
+                state={state}
+                onBack={back}
+                onRestart={() => {
+                  if (window.confirm(t("restartConfirm"))) {
+                    userActions.resetAnswers();
+                    setDirection("back");
+                    setIndex(0);
+                  }
+                }}
+              />
+              {/* Quiet, optional pilot feedback under the results (only while the pilot runs). */}
+              <FeedbackCard />
+            </>
           )}
         </div>
       </div>

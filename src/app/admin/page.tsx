@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
 import { adminConfig, verifyAdminSession } from "@/services/pilot/server/auth";
 import { getPilotStore } from "@/services/pilot/server/store";
-import { sessionRows, summary } from "@/services/pilot/server/export";
+import { feedbackRows, sessionRows, summary } from "@/services/pilot/server/export";
 import { ADMIN_COOKIE, RETENTION_DAYS } from "@/services/pilot/constants";
 import { AdminLogin, AdminLogout } from "./AdminLogin";
 
 export const dynamic = "force-dynamic";
+
+const RATING_LABEL: Record<string, string> = { spotOn: "Spot on", close: "Close", notMe: "Didn't fit" };
 
 const COLUMNS = ["session_started", "first_name", "phone", "email", "age", "locale", "answered_count", "completed_at", "top_aptitudes", "top_passions", "core_pathways", "beat", "swaps", "finish_cta"] as const;
 
@@ -29,6 +31,7 @@ export default async function AdminPage() {
   const rows = sessionRows(data)
     .sort((a, b) => b.session_started.localeCompare(a.session_started))
     .slice(0, 100);
+  const feedback = feedbackRows(data).slice(0, 50);
 
   const tiles: [string, number | string][] = [
     ["Participants", stats.participants],
@@ -40,6 +43,9 @@ export default async function AdminPage() {
     ["Hunches: spot on / close / not me", `${stats.reactions.spotOn} / ${stats.reactions.close} / ${stats.reactions.notMe}`],
     ["Real-world check: done / later / skipped", `${stats.beats.done} / ${stats.beats.later} / ${stats.beats.skipped}`],
     ["Deletions", stats.deletions],
+    ["Feedback", stats.feedback],
+    ["Feedback ratings: spot on / close / didn't fit", `${stats.feedbackRatings.spotOn} / ${stats.feedbackRatings.close} / ${stats.feedbackRatings.notMe}`],
+    ["Feedback from pilot participants", `${stats.feedbackLinked} of ${stats.feedback}`],
   ];
   const link = "inline-flex min-h-9 items-center rounded-full bg-brand px-4 text-sm font-semibold text-on-brand";
 
@@ -58,6 +64,9 @@ export default async function AdminPage() {
           <a className={link} href="/api/admin/export?format=json" download>
             Export JSON
           </a>
+          <a className={link} href="/api/admin/export?format=csv&dataset=feedback" download>
+            Export feedback CSV
+          </a>
           <AdminLogout />
         </div>
       </header>
@@ -70,6 +79,53 @@ export default async function AdminPage() {
           </div>
         ))}
       </dl>
+
+      <section aria-labelledby="latest-feedback">
+        <h2 id="latest-feedback" className="mb-3 text-lg font-bold">
+          Latest feedback ({feedback.length}
+          {stats.feedback > feedback.length ? ` of ${stats.feedback}` : ""})
+        </h2>
+        {feedback.length === 0 ? (
+          <p className="text-sm text-ink-soft">No feedback yet.</p>
+        ) : (
+          <ul className="grid gap-3 lg:grid-cols-2">
+            {feedback.map((f) => (
+              <li key={f.feedback_id} className="space-y-2 rounded-2xl border border-line bg-card p-4 text-sm">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-soft">
+                  <time dateTime={f.created_at}>{f.created_at.slice(0, 16).replace("T", " ")} UTC</time>
+                  <span>{f.locale}</span>
+                  <span>
+                    {f.participant_id ? (f.first_name ? `${f.first_name} (pilot)` : "Pilot participant, no contact yet") : "Anonymous (not in the pilot)"}
+                  </span>
+                  {f.session_id && <span title={f.session_id}>session {f.session_id.slice(0, 8)}</span>}
+                  {f.clarity_rating && (
+                    <span className="rounded-full bg-brand-soft px-2 py-0.5 font-semibold text-ink">{RATING_LABEL[f.clarity_rating] ?? f.clarity_rating}</span>
+                  )}
+                </div>
+                <dl className="space-y-1.5">
+                  {(
+                    [
+                      ["Clearest / most accurate", f.what_worked],
+                      ["Where it missed", f.what_missed],
+                      ["One change", f.one_change],
+                      ["Note", f.free_note],
+                    ] as const
+                  )
+                    .filter(([, v]) => v)
+                    .map(([label, v]) => (
+                      <div key={label}>
+                        <dt className="text-xs font-semibold text-ink-soft">{label}</dt>
+                        <dd className="whitespace-pre-wrap break-words" dir="auto">
+                          {v}
+                        </dd>
+                      </div>
+                    ))}
+                </dl>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section>
         <h2 className="mb-3 text-lg font-bold">Latest sessions ({rows.length})</h2>

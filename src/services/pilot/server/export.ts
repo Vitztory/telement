@@ -64,6 +64,32 @@ export function sessionRows(data: Data) {
   });
 }
 
+/** Feedback CSV columns, in order (kept in sync with `feedbackRows`; a test checks it). */
+export const FEEDBACK_COLUMNS = [
+  "feedback_id", "created_at", "locale", "clarity_rating", "what_worked", "what_missed", "one_change", "free_note",
+  "participant_id", "first_name", "session_id",
+] as const;
+
+/** One row per feedback submission, newest first, with the participant's first name when it's linked. */
+export function feedbackRows(data: Data) {
+  const people = new Map(data.participants.map((p) => [p.id, p]));
+  return [...data.feedback]
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .map((f) => ({
+      feedback_id: f.id,
+      created_at: f.createdAt.toISOString(),
+      locale: f.locale,
+      clarity_rating: f.clarityRating ?? "",
+      what_worked: f.whatWorked ?? "",
+      what_missed: f.whatMissed ?? "",
+      one_change: f.oneChange ?? "",
+      free_note: f.freeNote ?? "",
+      participant_id: f.participantId ?? "",
+      first_name: (f.participantId && people.get(f.participantId)?.firstName) || "",
+      session_id: f.sessionId ?? "",
+    }));
+}
+
 /**
  * CSV for spreadsheets. Cells are quoted, and any cell starting with = + - @ (or a tab/CR) is prefixed
  * with ' so a spreadsheet never runs it as a formula (CSV injection).
@@ -98,5 +124,10 @@ export function summary(data: Data, deletions: number) {
     deletions,
     reactions,
     beats,
+    feedback: data.feedback.length,
+    feedbackLinked: data.feedback.filter((f) => f.participantId).length,
+    feedbackRatings: Object.fromEntries(
+      (["spotOn", "close", "notMe"] as const).map((r) => [r, data.feedback.filter((f) => f.clarityRating === r).length]),
+    ) as Record<"spotOn" | "close" | "notMe", number>,
   };
 }

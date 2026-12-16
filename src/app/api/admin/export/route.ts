@@ -2,9 +2,13 @@ import { NextResponse } from "next/server";
 import { getPilotStore } from "@/services/pilot/server/store";
 import { clientKey, isAdminRequest } from "@/services/pilot/server/auth";
 import { exportLimiter } from "@/services/pilot/server/limits";
-import { SESSION_COLUMNS, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
+import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
 
-/** Admin export: `?format=csv` (one row per session) or `?format=json` (all tables). Admin session required. */
+/**
+ * Admin export (admin session required):
+ * - `?format=json`: every table, feedback included, plus a summary;
+ * - `?format=csv`: one row per session; `?format=csv&dataset=feedback`: one row per feedback submission.
+ */
 export async function GET(request: Request) {
   const noStore = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
   if (!isAdminRequest(request)) return NextResponse.json({ ok: false }, { status: 401, headers: noStore });
@@ -19,6 +23,11 @@ export async function GET(request: Request) {
     const body = JSON.stringify({ exportedAt: new Date().toISOString(), summary: summary(data, await store.deletionCount()), ...data }, null, 2);
     return new NextResponse(body, {
       headers: { ...noStore, "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-${stamp}.json"` },
+    });
+  }
+  if (new URL(request.url).searchParams.get("dataset") === "feedback") {
+    return new NextResponse(toCsv(feedbackRows(data), FEEDBACK_COLUMNS), {
+      headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-feedback-${stamp}.csv"` },
     });
   }
   return new NextResponse(toCsv(sessionRows(data), SESSION_COLUMNS), {

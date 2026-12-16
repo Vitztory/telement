@@ -1,8 +1,10 @@
-import { bigint, boolean, index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid, integer } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, index, jsonb, pgTable, smallint, text, timestamp, uniqueIndex, uuid, integer } from "drizzle-orm/pg-core";
 
 /**
- * Pilot database (Supabase Postgres). Only pilot participants (18+, opted in) have rows here.
- * Deleting a participant deletes everything linked to them (ON DELETE CASCADE).
+ * Pilot database (Supabase Postgres). Only pilot participants (18+, opted in) have rows here,
+ * plus feedback that anyone chooses to send (linked to a participant only if they joined the pilot).
+ * Deleting a participant deletes everything linked to them (ON DELETE CASCADE), feedback included.
  * Not stored anywhere: IP addresses, user agents, check-in notes, or addresses typed into "Email my report".
  */
 
@@ -96,4 +98,40 @@ export const deletions = pgTable("deletions", {
   reason: text("reason").notNull(),
 });
 
-export const pilotSchema = { participants, sessions, journeyEvents, experiments, deletions };
+/**
+ * Feedback sent from the feedback card or the "Send pilot feedback" dialog. Every field is optional,
+ * but at least one is filled. Linked to the participant and session only if the sender joined the pilot;
+ * otherwise both are null and nothing identifies the sender.
+ */
+export const pilotFeedback = pgTable(
+  "pilot_feedback",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    sessionId: uuid("session_id").references(() => sessions.id, { onDelete: "set null" }),
+    participantId: uuid("participant_id").references(() => participants.id, { onDelete: "cascade" }),
+    locale: text("locale").notNull().default("he"),
+    /** Quick rating, same scale as the hunch reactions: spotOn | close | notMe. */
+    clarityRating: text("clarity_rating"),
+    whatWorked: text("what_worked"),
+    whatMissed: text("what_missed"),
+    oneChange: text("one_change"),
+    freeNote: text("free_note"),
+  },
+  (t) => [
+    index("pilot_feedback_created_at_idx").on(t.createdAt),
+    index("pilot_feedback_participant_idx").on(t.participantId),
+    check("pilot_feedback_rating_check", sql`${t.clarityRating} IS NULL OR ${t.clarityRating} IN ('spotOn', 'close', 'notMe')`),
+    check("pilot_feedback_locale_check", sql`${t.locale} IN ('he', 'en')`),
+    check(
+      "pilot_feedback_lengths_check",
+      sql`coalesce(char_length(${t.whatWorked}), 0) <= 2000 AND coalesce(char_length(${t.whatMissed}), 0) <= 2000 AND coalesce(char_length(${t.oneChange}), 0) <= 2000 AND coalesce(char_length(${t.freeNote}), 0) <= 2000`,
+    ),
+    check(
+      "pilot_feedback_not_empty_check",
+      sql`${t.clarityRating} IS NOT NULL OR ${t.whatWorked} IS NOT NULL OR ${t.whatMissed} IS NOT NULL OR ${t.oneChange} IS NOT NULL OR ${t.freeNote} IS NOT NULL`,
+    ),
+  ],
+);
+
+export const pilotSchema = { participants, sessions, journeyEvents, experiments, deletions, pilotFeedback };

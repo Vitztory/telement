@@ -2,7 +2,7 @@
  * Pilot ("join the pilot") settings shared by client and server. Change CONSENT_VERSION whenever
  * the consent wording or what we store changes, so every stored consent can be traced to its text.
  */
-export const CONSENT_VERSION = "2026-12-10";
+export const CONSENT_VERSION = "2026-12-16";
 /** Pilot data is deleted automatically after this many days (the privacy page says "12 months"). */
 export const RETENTION_DAYS = 365;
 /** Server storage is for adults only; younger people use the app privately in their browser. */
@@ -13,3 +13,10 @@ export const PILOT_COOKIE = "ec_pilot";
 export const ADMIN_COOKIE = "ec_admin";
 export const SYNC_MAX_BYTES = 64_000;
 export const SYNC_MAX_EVENTS = 200;
+/** Pilot feedback: per text field, after trimming. */
+export const FEEDBACK_MAX_CHARS = 2000;
+/** The quick rating uses the same scale as the hunch reactions. */
+export const FEEDBACK_RATINGS = ["spotOn", "close", "notMe"] as const;
+export type FeedbackRating = (typeof FEEDBACK_RATINGS)[number];
+export const FEEDBACK_TEXT_FIELDS = ["whatWorked", "whatMissed", "oneChange", "freeNote"] as const;
+export type FeedbackTextField = (typeof FEEDBACK_TEXT_FIELDS)[number];

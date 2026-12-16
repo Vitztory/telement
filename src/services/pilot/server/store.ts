@@ -4,12 +4,13 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
 import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
-import type { ContactInput } from "../schema";
-import { deletions, experiments, journeyEvents, participants, pilotSchema, sessions } from "./db/schema";
+import type { ContactInput, FeedbackInput } from "../schema";
+import { deletions, experiments, journeyEvents, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
 export type Participant = typeof participants.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
+export type Feedback = typeof pilotFeedback.$inferSelect;
 
 /** Bump when scoring or matching rules change, so stored profiles can be told apart. */
 export const METHODOLOGY_VERSION = "2026-12";
@@ -114,7 +115,17 @@ export class PilotStore {
       .where(eq(participants.id, participantId));
   }
 
-  /** Deletes the participant and, by cascade, every session, event and experiment. Logs only that it happened. */
+  /** Saves feedback. Linked to a participant and their current session only if they joined the pilot. */
+  async addFeedback(input: FeedbackInput, participantId?: string): Promise<string> {
+    const sessionId = participantId ? await this.currentSessionId(participantId) : null;
+    const [row] = await this.db
+      .insert(pilotFeedback)
+      .values({ ...input, participantId: participantId ?? null, sessionId })
+      .returning({ id: pilotFeedback.id });
+    return row.id;
+  }
+
+  /** Deletes the participant and, by cascade, every session, event, experiment and feedback. Logs only that it happened. */
   async deleteParticipant(participantId: string, reason: "user" | "underage" | "retention") {
     await this.db.transaction(async (tx) => {
       const gone = await tx.delete(participants).where(eq(participants.id, participantId)).returning({ id: participants.id });
@@ -122,21 +133,26 @@ export class PilotStore {
     });
   }
 
-  /** Retention: deletes everyone who joined before `cutoff`. Returns how many were deleted. */
-  async purgeOlderThan(cutoff: Date): Promise<number> {
+  /**
+   * Retention: deletes everyone who joined before `cutoff` (their feedback goes with them),
+   * and any other feedback older than `cutoff`. Returns how many of each were deleted.
+   */
+  async purgeOlderThan(cutoff: Date): Promise<{ participants: number; feedback: number }> {
     return this.db.transaction(async (tx) => {
       const gone = await tx.delete(participants).where(lt(participants.createdAt, cutoff)).returning({ id: participants.id });
       if (gone.length) await tx.insert(deletions).values(gone.map(() => ({ reason: "retention" })));
-      return gone.length;
+      const oldFeedback = await tx.delete(pilotFeedback).where(lt(pilotFeedback.createdAt, cutoff)).returning({ id: pilotFeedback.id });
+      return { participants: gone.length, feedback: oldFeedback.length };
     });
   }
 
   async exportData() {
-    const [ps, ss, es, xs] = await Promise.all([
+    const [ps, ss, es, xs, fb] = await Promise.all([
       this.db.select().from(participants).orderBy(asc(participants.createdAt)),
       this.db.select().from(sessions).orderBy(asc(sessions.createdAt)),
       this.db.select().from(journeyEvents).orderBy(asc(journeyEvents.id)),
       this.db.select().from(experiments).orderBy(asc(experiments.startedAt)),
+      this.db.select().from(pilotFeedback).orderBy(asc(pilotFeedback.createdAt)),
     ]);
     // Never export the cookie token hash.
     const participantsOut = ps.map((p) => {
@@ -144,7 +160,7 @@ export class PilotStore {
       delete copy.tokenHash;
       return copy as Omit<Participant, "tokenHash">;
     });
-    return { participants: participantsOut, sessions: ss, events: es, experiments: xs };
+    return { participants: participantsOut, sessions: ss, events: es, experiments: xs, feedback: fb };
   }
 
   async deletionCount(): Promise<number> {

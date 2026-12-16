@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { Container } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
+import { FeedbackTrigger } from "@/components/pilot/FeedbackDialog";
 
 export function Footer() {
   const t = useTranslations("Footer");
@@ -14,6 +15,7 @@ export function Footer() {
             {t("privacyLink")}
           </Link>
         </p>
+        <FeedbackTrigger className="text-sm" />
       </Container>
     </footer>
   );
