@@ -1,10 +1,11 @@
 {
   "Meta": {
-    "title": "מצפן האלמנט",
+    "title": "Telement · מצפן האלמנט",
     "description": "לגלות איפה מה שבא לך בקלות פוגש את מה שאהוב עליך, ולבדוק את זה במציאות."
   },
   "Nav": {
-    "brand": "מצפן האלמנט",
+    "brand": "Telement",
+    "brandTagline": "מצפן האלמנט",
     "discover": "גילוי",
     "profile": "האלמנט שלי",
     "pathways": "כיוונים",

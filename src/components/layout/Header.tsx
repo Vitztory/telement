@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { LOCALE_NAMES, routing } from "@/i18n/routing";
 import { Container, cx } from "@/components/ui";
+import { TelementMark } from "@/components/brand/TelementMark";
 
 const NAV = [
   { href: "/discover", key: "discover" },
@@ -20,9 +21,14 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-line/70 bg-paper/80 backdrop-blur-md">
       <Container className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
-        <Link href="/" className="flex min-h-11 items-center gap-2.5 font-extrabold tracking-tight">
-          <BrandMark />
-          <span>{t("brand")}</span>
+        <Link href="/" className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-xl">
+          <TelementMark className="h-10 w-10 shrink-0" />
+          <span className="flex flex-col items-start leading-none">
+            <span lang="en" dir="ltr" className="text-[1.3rem] font-extrabold tracking-tight text-ink">
+              {t("brand")}
+            </span>
+            <span className="mt-1 text-[0.8rem] font-medium tracking-tight text-ink-soft">{t("brandTagline")}</span>
+          </span>
         </Link>
 
         <nav aria-label={t("menu")} className="order-3 -mx-1 flex w-full gap-1 overflow-x-auto pb-1 sm:order-none sm:w-auto sm:pb-0">
@@ -63,16 +69,5 @@ export function Header() {
         </div>
       </Container>
     </header>
-  );
-}
-
-/** Small lens mark: aptitude ∩ passion. */
-function BrandMark() {
-  return (
-    <svg viewBox="0 0 32 32" className="h-8 w-8 flip-rtl" aria-hidden>
-      <circle cx="12.5" cy="16" r="9" fill="none" stroke="var(--aptitude)" strokeWidth="2.6" />
-      <circle cx="19.5" cy="16" r="9" fill="none" stroke="var(--passion)" strokeWidth="2.6" />
-      <path d="M16 8.6a9 9 0 0 1 0 14.8 9 9 0 0 1 0-14.8Z" fill="var(--brand)" />
-    </svg>
   );
 }

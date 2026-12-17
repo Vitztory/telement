@@ -44,6 +44,16 @@
   --shadow-color: 30 27 75;          /* indigo-tinted shadows */
   --glow-brand: rgb(79 70 229 / 0.16);
   --glow-mint: rgb(13 148 136 / 0.14);
+  /* Telement mark (logo): ring and star colors; generated geometry in scripts/brand */
+  --mark-teal: #2FAEB7;
+  --mark-tealDeep: #1D6F7B;
+  --mark-coral: #EE6B4F;
+  --mark-coralDeep: #C2493B;
+  --mark-violet: #8A55B3;
+  --mark-violetDeep: #563B93;
+  --mark-sea: #22808B;
+  --mark-seaDeep: #1B2E4E;
+  --mark-navy: #1B2E4E;
   color-scheme: light;
 }
 
@@ -78,6 +88,16 @@
     --shadow-color: 0 0 0;
     --glow-brand: rgb(124 108 246 / 0.22);
     --glow-mint: rgb(45 212 191 / 0.14);
+    /* Telement mark: lifted so the navy and deep tones stay visible on midnight */
+    --mark-teal: #46C6CE;
+    --mark-tealDeep: #2D98A3;
+    --mark-coral: #FF8366;
+    --mark-coralDeep: #E2604C;
+    --mark-violet: #A97AD4;
+    --mark-violetDeep: #8466C9;
+    --mark-sea: #3AA3AE;
+    --mark-seaDeep: #5B78B0;
+    --mark-navy: #7F9BD0;
     color-scheme: dark;
   }
 }

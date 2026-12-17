@@ -1,10 +1,11 @@
 {
   "Meta": {
-    "title": "Element Compass",
+    "title": "Telement · Element Compass",
     "description": "Discover where what you're good at meets what you love, and test it in the real world."
   },
   "Nav": {
-    "brand": "Element Compass",
+    "brand": "Telement",
+    "brandTagline": "Element Compass",
     "discover": "Discover",
     "profile": "My Element",
     "pathways": "Pathways",
