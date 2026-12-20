@@ -53,6 +53,7 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("pilotContact")}</li>
           <li>{t("pilotCookie")}</li>
           <li>{t("pilotFeedback")}</li>
+          <li>{t("pilotAdvisor")}</li>
         </ul>
       </Section>
 
@@ -66,7 +67,6 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("neverIp")}</li>
           <li>{t("neverReport")}</li>
           <li>{t("neverTracking")}</li>
-          <li>{t("neverAdvisor")}</li>
         </ul>
       </Section>
 

@@ -2,9 +2,9 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { profileRepository } from "@/services/storage";
-import { CONSENT_VERSION, SYNC_MAX_EVENTS, type FeedbackRating } from "@/services/pilot/constants";
+import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION, SYNC_MAX_EVENTS, type FeedbackRating } from "@/services/pilot/constants";
 import type { JourneyEvent, TimedJourneyEvent } from "@/services/pilot/events";
-import type { PilotStatusResponse } from "@/services/pilot/schema";
+import type { AdvisorConsentStatus, PilotStatusResponse } from "@/services/pilot/schema";
 
 /**
  * The pilot, as seen from the browser.
@@ -18,6 +18,8 @@ export type PilotView = { enabled: boolean | null; choice: PilotChoice | null };
 
 const CHOICE_KEY = "element-compass:pilot";
 const QUEUE_KEY = "element-compass:pilot:queue";
+/** This browser's copy of the answer to "save the advisor chat?" (the server holds the real one). */
+const ADVISOR_CONSENT_KEY = "element-compass:pilot:advisorConsent";
 const SYNC_DELAY_MS = 1500;
 const BATCH = 100;
 
@@ -55,7 +57,10 @@ function getChoice(): PilotChoice | null {
 function setChoice(next: PilotChoice | null) {
   choice = next;
   writeJson(CHOICE_KEY, next);
-  if (!next || next.status !== "joined") writeJson(QUEUE_KEY, null);
+  if (!next || next.status !== "joined") {
+    writeJson(QUEUE_KEY, null);
+    writeJson(ADVISOR_CONSENT_KEY, null);
+  }
   publish();
 }
 function publish() {
@@ -198,6 +203,19 @@ export type ContactResult = { status: "ok" } | { status: "invalid"; errors: stri
 export type FeedbackDraft = { clarityRating: FeedbackRating | null; whatWorked: string; whatMissed: string; oneChange: string; freeNote?: string };
 export type FeedbackResult = "ok" | "empty" | "tooLong" | "rateLimited" | "error";
 
+export type AdvisorConsentResult = AdvisorConsentStatus | "unavailable";
+type CachedAdvisorConsent = { status: "accepted" | "declined"; version: string };
+
+function cachedAdvisorConsent(): AdvisorConsentStatus | null {
+  const c = readJson<CachedAdvisorConsent>(ADVISOR_CONSENT_KEY);
+  if (c?.status === "declined") return "declined";
+  if (c?.status === "accepted" && c.version === ADVISOR_CONSENT_VERSION) return "accepted";
+  return null;
+}
+function cacheAdvisorConsent(status: AdvisorConsentStatus) {
+  writeJson(ADVISOR_CONSENT_KEY, status === "pending" ? null : { status, version: ADVISOR_CONSENT_VERSION });
+}
+
 export const pilotActions = {
   /** Explicit opt-in. Only called from the consent screen with both boxes ticked. */
   async join(locale: string): Promise<boolean> {
@@ -207,6 +225,31 @@ export const pilotActions = {
     enabled = true;
     setChoice({ status: "joined", consentVersion: CONSENT_VERSION, contact: false });
     await syncNow(); // answers given before joining (if any) are part of this session
+    return true;
+  },
+  /**
+   * Has this pilot participant answered "save the advisor chat?" Only for joined browsers; others
+   * get "unavailable" and are never asked. A stored answer on this device saves a request.
+   */
+  async advisorConsent(): Promise<AdvisorConsentResult> {
+    if (getChoice()?.status !== "joined") return "unavailable";
+    const cached = cachedAdvisorConsent();
+    if (cached) return cached;
+    const r = await fetch("/api/pilot/advisor/consent", { cache: "no-store" })
+      .then(async (res) => ({ ok: res.ok, code: res.status, data: (await res.json().catch(() => ({}))) as { consent?: AdvisorConsentStatus } }))
+      .catch(() => null);
+    if (r?.code === 401) setChoice(null);
+    const consent = r?.ok ? r.data.consent : undefined;
+    if (consent !== "pending" && consent !== "accepted" && consent !== "declined") return "unavailable";
+    cacheAdvisorConsent(consent);
+    return consent;
+  },
+  /** Records the answer on the server; on success this device remembers it, so the question doesn't return. */
+  async setAdvisorConsent(accept: boolean): Promise<boolean> {
+    const r = await post("/api/pilot/advisor/consent", { accept, version: ADVISOR_CONSENT_VERSION }).catch(() => null);
+    if (r?.code === 401) setChoice(null);
+    if (!r?.ok) return false;
+    cacheAdvisorConsent(accept ? "accepted" : "declined");
     return true;
   },
   continuePrivately() {

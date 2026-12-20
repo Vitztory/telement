@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { questionedDimensions, type Analysis, type UserState } from "@/domain";
 import { EXPERIMENTS } from "@/content";
@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { ArrowIcon, Button, CheckIcon, SparkIcon, cx } from "@/components/ui";
 import { useLabels } from "@/components/shared/labels";
 import { userActions } from "@/state/userStore";
+import { pilotActions, usePilot, type AdvisorConsentResult } from "@/state/pilotStore";
 import { askAdvisor, buildAdvisorContext, clusterForExperiment } from "@/services/advisor/client";
 import { ADVISOR_MAX_CHARS, ADVISOR_MAX_TURNS, cleanAdvisorText, userTurns, type AdvisorMessage } from "@/services/advisor/schema";
 
@@ -19,7 +20,8 @@ const DURATION = new Map(EXPERIMENTS.map((e) => [e.id, e.durationDays]));
  * "Talk it through with the Element Advisor": an optional, short chat on the Discover finish screen.
  * The opening reflection is written locally from the results; nothing is sent until the person
  * confirms they're 18+ and sends a message (a quick reply or their own text). The chat lives only
- * in this component's memory and is never saved.
+ * in this component's memory. Pilot participants are asked once whether it may be saved with their
+ * pilot data (SaveChatConsent); whatever they answer, the map and their experiments are not touched.
  */
 export function AdvisorChat({ analysis, state }: { analysis: Analysis; state: UserState }) {
   const t = useTranslations("Advisor");
@@ -46,6 +48,25 @@ export function AdvisorChat({ analysis, state }: { analysis: Analysis; state: Us
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [suggestion, setSuggestion] = useState<string | null>(null);
+
+  const pilot = usePilot();
+  const joined = pilot.enabled === true && pilot.choice?.status === "joined";
+  const [consent, setConsent] = useState<AdvisorConsentResult | null>(null);
+  useEffect(() => {
+    if (!joined) return;
+    let live = true;
+    void pilotActions.advisorConsent().then((c) => live && setConsent(c));
+    return () => {
+      live = false;
+    };
+  }, [joined]);
+  const consentNow = joined ? consent : null;
+  // After answering in this visit, a short confirmation takes the card's place (and its focus).
+  const [answered, setAnswered] = useState<"accepted" | "declined" | null>(null);
+  const answeredRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (answered) answeredRef.current?.focus();
+  }, [answered]);
 
   const used = userTurns(messages);
   const done = used >= ADVISOR_MAX_TURNS;
@@ -146,6 +167,20 @@ export function AdvisorChat({ analysis, state }: { analysis: Analysis; state: Us
         </div>
       )}
 
+      {consentNow === "pending" && (
+        <SaveChatConsent
+          onAnswered={(c) => {
+            setConsent(c);
+            setAnswered(c);
+          }}
+        />
+      )}
+      {joined && answered && (
+        <p ref={answeredRef} tabIndex={-1} role="status" className="mt-5 flex items-center gap-2 rounded-2xl bg-sunken px-4 py-3 text-sm font-medium focus:outline-none">
+          <CheckIcon className="h-4 w-4 shrink-0" /> {t(answered === "accepted" ? "saveAccepted" : "saveDeclined")}
+        </p>
+      )}
+
       {done ? (
         <p role="status" className="mt-5 text-sm font-medium text-ink-soft">
           {t("limitReached")}
@@ -216,11 +251,55 @@ export function AdvisorChat({ analysis, state }: { analysis: Analysis; state: Us
         </div>
       )}
       <p className="mt-2 text-xs text-ink-faint">
-        {t("notice")}{" "}
+        {t(consentNow === "accepted" ? "noticeSaved" : "notice")}{" "}
         <Link href="/privacy" className="underline underline-offset-4">
           {t("privacyLink")}
         </Link>
       </p>
     </section>
+  );
+}
+
+/**
+ * Asked once, of pilot participants only: may this chat be saved with their pilot data?
+ * Two equal choices; either answer is stored on the server, so the card does not come back.
+ * It never blocks the chat, and neither answer changes the map or the chosen experiments.
+ */
+function SaveChatConsent({ onAnswered }: { onAnswered: (c: "accepted" | "declined") => void }) {
+  const t = useTranslations("Advisor");
+  const id = useId();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+
+  const answer = async (accept: boolean) => {
+    setBusy(true);
+    setError(false);
+    const ok = await pilotActions.setAdvisorConsent(accept);
+    setBusy(false);
+    if (ok) onAnswered(accept ? "accepted" : "declined");
+    else setError(true);
+  };
+
+  return (
+    <div role="group" aria-labelledby={`${id}-save`} aria-describedby={`${id}-save-body`} className="mt-5 rounded-2xl border border-brand/25 bg-brand-soft/30 p-4 sm:p-5">
+      <h3 id={`${id}-save`} className="font-bold">
+        {t("saveTitle")}
+      </h3>
+      <p id={`${id}-save-body`} className="mt-1 text-sm leading-relaxed">
+        {t("saveBody")}
+      </p>
+      <p className="mt-2 text-xs text-ink-soft">{t("saveNote")}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button variant="primary" disabled={busy} onClick={() => void answer(true)}>
+          {t("saveYes")}
+        </Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void answer(false)}>
+          {t("saveNo")}
+        </Button>
+      </div>
+      <p role="status" className="mt-2 min-h-5 text-sm font-medium text-danger">
+        {error ? t("saveError") : ""}
+      </p>
+    </div>
   );
 }

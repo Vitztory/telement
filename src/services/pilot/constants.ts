@@ -3,6 +3,13 @@
  * the consent wording or what we store changes, so every stored consent can be traced to its text.
  */
 export const CONSENT_VERSION = "2026-12-20";
+/**
+ * Saving the advisor chat on the server needs its own yes, asked once inside the chat, of every pilot
+ * participant (including those who joined before chats could be saved). Change this when the wording
+ * of that question or what it covers changes: a yes to an older version is asked again; a no is never asked again.
+ * Kept apart from CONSENT_VERSION on purpose: changing that one makes joined browsers join again as new participants.
+ */
+export const ADVISOR_CONSENT_VERSION = "2026-12-20";
 /** Pilot data is deleted automatically after this many days (the privacy page says "12 months"). */
 export const RETENTION_DAYS = 365;
 /** Server storage is for adults only; younger people use the app privately in their browser. */

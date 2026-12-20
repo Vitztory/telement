@@ -8,7 +8,7 @@ import { CONTENT, QUESTIONS } from "@/content";
 import { pilotSchema } from "@/services/pilot/server/db/schema";
 import { PilotStore, setPilotStoreForTests, type PilotDb } from "@/services/pilot/server/store";
 import { resetPilotLimitsForTests } from "@/services/pilot/server/limits";
-import { CONSENT_VERSION } from "@/services/pilot/constants";
+import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION } from "@/services/pilot/constants";
 import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, toCsv } from "@/services/pilot/server/export";
 import * as statusRoute from "@/app/api/pilot/route";
 import * as joinRoute from "@/app/api/pilot/join/route";
@@ -19,6 +19,7 @@ import * as feedbackRoute from "@/app/api/pilot/feedback/route";
 import * as loginRoute from "@/app/api/admin/login/route";
 import * as exportRoute from "@/app/api/admin/export/route";
 import * as retentionRoute from "@/app/api/cron/retention/route";
+import * as advisorConsentRoute from "@/app/api/pilot/advisor/consent/route";
 
 // ---------------------------------------------------------------------------
 // A real Postgres (PGlite, in memory) with the real migrations, so SQL, constraints and cascades are tested.
@@ -515,5 +516,60 @@ describe("secrets stay on the server", () => {
       if (!text.startsWith('"use client"')) continue;
       expect(text, f).not.toMatch(/pilot\/server|from "postgres"|drizzle-orm/);
     }
+  });
+});
+
+describe("advisor chat consent (asked once, in the chat)", () => {
+  const consentReq = (init: { method?: string; body?: unknown; cookie?: string; origin?: string | null } = {}) => req("/api/pilot/advisor/consent", init);
+  const read = async (cookie: string) => (await (await advisorConsentRoute.GET(consentReq({ method: "GET", cookie }))).json()) as { consent: string; version: string };
+  const answer = (cookie: string, body: unknown, origin?: string) => advisorConsentRoute.POST(consentReq({ cookie, body, origin }));
+  const row = async () => (await pg.query<Record<string, unknown>>(`SELECT advisor_consent_version, advisor_consent_at, advisor_consent_declined_at FROM participants`)).rows[0];
+
+  it("needs the participant cookie, and the pilot to be on", async () => {
+    expect((await advisorConsentRoute.GET(consentReq({ method: "GET" }))).status).toBe(401);
+    expect((await answer("ec_pilot=not-a-real-token-at-all-123", { accept: true, version: ADVISOR_CONSENT_VERSION })).status).toBe(401);
+    setPilotStoreForTests(null);
+    expect((await advisorConsentRoute.GET(consentReq({ method: "GET" }))).status).toBe(503);
+  });
+
+  it("starts pending for every participant, including those who joined before chats could be saved", async () => {
+    const cookie = await join();
+    expect(await read(cookie)).toEqual({ status: "ok", consent: "pending", version: ADVISOR_CONSENT_VERSION });
+  });
+
+  it("a yes is stored with its wording version and time", async () => {
+    const cookie = await join();
+    const res = await answer(cookie, { accept: true, version: ADVISOR_CONSENT_VERSION });
+    expect(res.status).toBe(200);
+    expect((await read(cookie)).consent).toBe("accepted");
+    const r = await row();
+    expect(r.advisor_consent_version).toBe(ADVISOR_CONSENT_VERSION);
+    expect(r.advisor_consent_at).toBeTruthy();
+    expect(r.advisor_consent_declined_at).toBeNull();
+  });
+
+  it("a no is stored too, so the question is not asked again; a later yes replaces it", async () => {
+    const cookie = await join();
+    await answer(cookie, { accept: false, version: ADVISOR_CONSENT_VERSION });
+    expect((await read(cookie)).consent).toBe("declined");
+    expect((await row()).advisor_consent_version).toBeNull();
+    await answer(cookie, { accept: true, version: ADVISOR_CONSENT_VERSION });
+    expect((await read(cookie)).consent).toBe("accepted");
+    expect((await row()).advisor_consent_declined_at).toBeNull();
+  });
+
+  it("a yes to an older wording is asked again", async () => {
+    const cookie = await join();
+    await pg.query(`UPDATE participants SET advisor_consent_version = 'older', advisor_consent_at = now()`);
+    expect((await read(cookie)).consent).toBe("pending");
+  });
+
+  it("accepts only the current version, a boolean and nothing else; refuses other websites", async () => {
+    const cookie = await join();
+    for (const body of [{ accept: true }, { accept: true, version: "older" }, { accept: "yes", version: ADVISOR_CONSENT_VERSION }, { accept: true, version: ADVISOR_CONSENT_VERSION, note: "x" }]) {
+      expect((await answer(cookie, body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect((await answer(cookie, { accept: true, version: ADVISOR_CONSENT_VERSION }, "https://evil.test")).status).toBe(403);
+    expect((await read(cookie)).consent).toBe("pending");
   });
 });

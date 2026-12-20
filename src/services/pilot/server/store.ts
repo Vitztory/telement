@@ -4,7 +4,7 @@ import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
 import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
-import type { ContactInput, FeedbackInput } from "../schema";
+import type { AdvisorConsentStatus, ContactInput, FeedbackInput } from "../schema";
 import { deletions, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
@@ -51,6 +51,25 @@ export class PilotStore {
       .where(eq(participantDevices.tokenHash, tokenHash))
       .limit(1);
     return row?.p ?? null;
+  }
+
+  /** Where this participant stands on saving advisor chats (see ADVISOR_CONSENT_VERSION). */
+  advisorConsentStatus(p: Pick<Participant, "advisorConsentVersion" | "advisorConsentDeclinedAt">, current: string): AdvisorConsentStatus {
+    if (p.advisorConsentVersion === current) return "accepted";
+    if (p.advisorConsentDeclinedAt) return "declined";
+    return "pending";
+  }
+
+  /** Records a yes (with its wording version) or a no. Each replaces the other, so only the latest answer stands. */
+  async setAdvisorConsent(participantId: string, accept: boolean, version: string, now = new Date()) {
+    await this.db
+      .update(participants)
+      .set(
+        accept
+          ? { advisorConsentVersion: version, advisorConsentAt: now, advisorConsentDeclinedAt: null }
+          : { advisorConsentVersion: null, advisorConsentAt: null, advisorConsentDeclinedAt: now },
+      )
+      .where(eq(participants.id, participantId));
   }
 
   async touch(participantId: string, regionId?: string) {

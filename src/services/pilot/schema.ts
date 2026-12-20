@@ -2,7 +2,7 @@ import { z } from "zod";
 import { QUESTIONS, REGION_IDS } from "@/content";
 import { isValidEmail } from "@/services/report/schema";
 import { AnswerSchema, TimedJourneyEventSchema } from "./events";
-import { CONSENT_VERSION, FEEDBACK_MAX_CHARS, FEEDBACK_RATINGS, FEEDBACK_TEXT_FIELDS, MAX_AGE, MIN_PILOT_AGE, SYNC_MAX_EVENTS, type FeedbackRating } from "./constants";
+import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION, FEEDBACK_MAX_CHARS, FEEDBACK_RATINGS, FEEDBACK_TEXT_FIELDS, MAX_AGE, MIN_PILOT_AGE, SYNC_MAX_EVENTS, type FeedbackRating } from "./constants";
 
 /** Request schemas for /api/pilot/*. Strict: unknown fields are rejected. */
 
@@ -139,4 +139,9 @@ export function validateFeedback(input: z.infer<typeof FeedbackRequestSchema>): 
 }
 
 export type PilotStatusResponse = { enabled: boolean; joined: boolean; contact: boolean };
+/** The participant's answer to "save the advisor chat?". Exactly this version can be accepted. */
+export const AdvisorConsentRequestSchema = z.object({ accept: z.boolean(), version: z.literal(ADVISOR_CONSENT_VERSION) }).strict();
+/** pending: not asked yet, or said yes to an older wording; declined: never asked again. */
+export type AdvisorConsentStatus = "pending" | "accepted" | "declined";
+
 export type PilotWriteStatus = "ok" | "invalid" | "unauthorized" | "rateLimited" | "unavailable" | "underage" | "error";

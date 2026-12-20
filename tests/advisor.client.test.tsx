@@ -19,6 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { AdvisorChat } from "@/components/discover/AdvisorChat";
 import { userActions } from "@/state/userStore";
 import { resetPilotClientForTests } from "@/state/pilotStore";
+import { CONSENT_VERSION } from "@/services/pilot/constants";
 import { profileRepository } from "@/services/storage";
 
 type Msgs = Awaited<ReturnType<typeof loadMessages>>;
@@ -157,5 +158,117 @@ describe("AdvisorChat", () => {
     expect(screen.getByText(he.Advisor.notice, { exact: false })).toBeTruthy();
     // Bubbles use dir="auto" so mixed Hebrew/English text renders in the right direction.
     expect(log().querySelector("p")?.getAttribute("dir")).toBe("auto");
+  });
+});
+
+describe("AdvisorChat: asking pilot participants once whether to save the chat", () => {
+  type Req = { url: string; method: string; body: unknown };
+  let reqs: Req[];
+  let serverConsent: "pending" | "accepted" | "declined";
+  let failWrites: boolean;
+
+  beforeEach(() => {
+    reqs = [];
+    serverConsent = "pending";
+    failWrites = false;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        const method = init.method ?? "GET";
+        const body = init.body ? JSON.parse(String(init.body)) : undefined;
+        reqs.push({ url, method, body });
+        const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+        if (url === "/api/pilot/advisor/consent" && method === "GET") return json({ status: "ok", consent: serverConsent });
+        if (url === "/api/pilot/advisor/consent") {
+          if (failWrites) return json({ status: "error" }, 500);
+          serverConsent = (body as { accept: boolean }).accept ? "accepted" : "declined";
+          return json({ status: "ok", consent: serverConsent });
+        }
+        return json({ status: "ok", reply: "Reply", experimentId: null });
+      }),
+    );
+  });
+
+  const joinThisBrowser = () => {
+    localStorage.setItem("element-compass:pilot", JSON.stringify({ status: "joined", consentVersion: CONSENT_VERSION, contact: false }));
+    resetPilotClientForTests({ enabled: true });
+  };
+  const consentCalls = () => reqs.filter((r) => r.url === "/api/pilot/advisor/consent");
+
+  it("is never shown, or asked, outside the pilot", async () => {
+    resetPilotClientForTests({ enabled: true });
+    renderChat();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByRole("button", { name: en.Advisor.saveYes })).toBeNull();
+    expect(consentCalls()).toEqual([]);
+    expect(screen.getByText(en.Advisor.notice, { exact: false })).toBeTruthy();
+  });
+
+  it("asks a pending participant, with two equal choices, without blocking the chat", async () => {
+    joinThisBrowser();
+    renderChat();
+    const group = await screen.findByRole("group", { name: en.Advisor.saveTitle });
+    within(group).getByRole("button", { name: en.Advisor.saveYes });
+    within(group).getByRole("button", { name: en.Advisor.saveNo });
+    expect(within(group).getByText(en.Advisor.saveNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: en.Advisor.adult }));
+    expect((screen.getByRole("textbox", { name: en.Advisor.inputLabel }) as HTMLTextAreaElement).disabled).toBe(false);
+  });
+
+  it("'Save the conversation': stores a yes, confirms it, switches the notice, and never asks again", async () => {
+    joinThisBrowser();
+    const plan = { ...state, experiments: [{ experimentId: "tinyApp", clusterId: "softwareDigital", status: "active" as const, startedAt: new Date().toISOString() }] };
+    const before = JSON.stringify({ answers: plan.answers, experiments: plan.experiments });
+    renderChat("en", plan);
+    fireEvent.click(await screen.findByRole("button", { name: en.Advisor.saveYes }));
+    const done = await screen.findByText(en.Advisor.saveAccepted);
+    expect(document.activeElement).toBe(done.closest("p"));
+    expect(screen.queryByRole("group", { name: en.Advisor.saveTitle })).toBeNull();
+    expect(screen.getByText(en.Advisor.noticeSaved, { exact: false })).toBeTruthy();
+    expect(consentCalls().find((r) => r.method === "POST")?.body).toEqual({ accept: true, version: expect.any(String) });
+    expect(JSON.stringify({ answers: plan.answers, experiments: plan.experiments })).toBe(before);
+
+    cleanup();
+    reqs = [];
+    renderChat();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(screen.queryByRole("group", { name: en.Advisor.saveTitle })).toBeNull();
+    expect(consentCalls()).toEqual([]); // remembered on this device
+  });
+
+  it("'Continue without saving': stores a no; the card doesn't return, here or on a fresh device", async () => {
+    joinThisBrowser();
+    renderChat();
+    fireEvent.click(await screen.findByRole("button", { name: en.Advisor.saveNo }));
+    expect(await screen.findByText(en.Advisor.saveDeclined)).toBeTruthy();
+    expect(screen.getByText(en.Advisor.notice, { exact: false })).toBeTruthy();
+
+    cleanup();
+    localStorage.removeItem("element-compass:pilot:advisorConsent"); // another device: the server remembers
+    joinThisBrowser();
+    renderChat();
+    await new Promise((r) => setTimeout(r, 0));
+    await Promise.resolve();
+    expect(consentCalls().filter((r) => r.method === "GET").length).toBeGreaterThan(0);
+    expect(screen.queryByRole("group", { name: en.Advisor.saveTitle })).toBeNull();
+  });
+
+  it("keeps the card and explains when the answer couldn't be saved", async () => {
+    joinThisBrowser();
+    failWrites = true;
+    renderChat();
+    fireEvent.click(await screen.findByRole("button", { name: en.Advisor.saveYes }));
+    expect(await screen.findByText(en.Advisor.saveError)).toBeTruthy();
+    expect(screen.getByRole("group", { name: en.Advisor.saveTitle })).toBeTruthy();
+    expect(localStorage.getItem("element-compass:pilot:advisorConsent")).toBeNull();
+  });
+
+  it("Hebrew: the card reads naturally, with no slash forms", async () => {
+    joinThisBrowser();
+    renderChat("he");
+    const group = await screen.findByRole("group", { name: he.Advisor.saveTitle });
+    within(group).getByRole("button", { name: "לשמור את השיחה" });
+    within(group).getByRole("button", { name: "להמשיך בלי לשמור" });
+    expect(group.textContent).not.toMatch(/[\u0590-\u05ff]\/[\u0590-\u05ff]/);
   });
 });

@@ -46,6 +46,7 @@ export function PilotConsent() {
               <li>{t("storeJourney")}</li>
               <li>{t("storeContact")}</li>
               <li>{t("storeFeedback")}</li>
+              <li>{t("storeAdvisor")}</li>
             </ul>
           </div>
           <div className="rounded-2xl bg-sunken p-4">
@@ -54,7 +55,6 @@ export function PilotConsent() {
               <li>{t("neverNotes")}</li>
               <li>{t("neverDevice")}</li>
               <li>{t("neverAds")}</li>
-              <li>{t("neverAdvisor")}</li>
             </ul>
           </div>
         </div>
