@@ -5,7 +5,7 @@ import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
 import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
 import type { ContactInput, FeedbackInput } from "../schema";
-import { deletions, experiments, journeyEvents, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
+import { deletions, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
 export type Participant = typeof participants.$inferSelect;
@@ -31,6 +31,7 @@ export class PilotStore {
         .insert(participants)
         .values({ tokenHash: input.tokenHash, locale: input.locale, regionId: input.regionId ?? null, adultConfirmed: true, consentVersion: input.consentVersion, consentAt: now, createdAt: now, lastSeenAt: now })
         .returning({ id: participants.id });
+      await tx.insert(participantDevices).values({ participantId: p.id, tokenHash: input.tokenHash, createdAt: now, lastSeenAt: now });
       const [s] = await tx.insert(sessions).values(this.emptySession(p.id, now)).returning({ id: sessions.id });
       return { participantId: p.id, sessionId: s.id };
     });
@@ -41,9 +42,15 @@ export class PilotStore {
     return { participantId, createdAt: now, updatedAt: now, stateVersion: USER_STATE_VERSION, methodologyVersion: METHODOLOGY_VERSION, answers: {}, ...c };
   }
 
+  /** The participant signed in on the device whose cookie token hashes to `tokenHash` (see participant_devices). */
   async participantByTokenHash(tokenHash: string): Promise<Participant | null> {
-    const [p] = await this.db.select().from(participants).where(eq(participants.tokenHash, tokenHash)).limit(1);
-    return p ?? null;
+    const [row] = await this.db
+      .select({ p: participants })
+      .from(participantDevices)
+      .innerJoin(participants, eq(participants.id, participantDevices.participantId))
+      .where(eq(participantDevices.tokenHash, tokenHash))
+      .limit(1);
+    return row?.p ?? null;
   }
 
   async touch(participantId: string, regionId?: string) {

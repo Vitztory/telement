@@ -29,8 +29,19 @@ export const participants = pgTable(
     email: text("email"),
     age: smallint("age"),
     contactAt: ts("contact_at"),
+    /**
+     * Saving the advisor chat needs its own yes, asked once (also of people who joined before it existed).
+     * Version and time of the yes; or the time of a no, so the question is not asked again.
+     */
+    advisorConsentVersion: text("advisor_consent_version"),
+    advisorConsentAt: ts("advisor_consent_at"),
+    advisorConsentDeclinedAt: ts("advisor_consent_declined_at"),
   },
-  (t) => [uniqueIndex("participants_token_hash_idx").on(t.tokenHash), index("participants_created_at_idx").on(t.createdAt)],
+  (t) => [
+    uniqueIndex("participants_token_hash_idx").on(t.tokenHash),
+    index("participants_created_at_idx").on(t.createdAt),
+    check("participants_advisor_consent_check", sql`${t.advisorConsentAt} IS NULL OR ${t.advisorConsentVersion} IS NOT NULL`),
+  ],
 );
 
 export const sessions = pgTable(
@@ -134,4 +145,106 @@ export const pilotFeedback = pgTable(
   ],
 );
 
-export const pilotSchema = { participants, sessions, journeyEvents, experiments, deletions, pilotFeedback };
+/**
+ * Devices signed in as a participant: one row per random cookie token (only its sha256 is kept).
+ * Joining adds the first; a magic-link restore adds another, so a second device never signs out the first.
+ * Migration 0003 copied every existing participants.token_hash here. That column is still written, for rollback.
+ */
+export const participantDevices = pgTable(
+  "participant_devices",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("participant_devices_token_hash_idx").on(t.tokenHash), index("participant_devices_participant_idx").on(t.participantId)],
+);
+
+/**
+ * Magic-link restore: single-use, short-lived. Only the sha256 of the token is stored;
+ * the token itself travels once, in the link's #t= fragment.
+ */
+export const restoreTokens = pgTable(
+  "restore_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+  },
+  (t) => [
+    uniqueIndex("restore_tokens_token_hash_idx").on(t.tokenHash),
+    index("restore_tokens_participant_idx").on(t.participantId),
+    index("restore_tokens_expires_at_idx").on(t.expiresAt),
+    check("restore_tokens_expiry_check", sql`${t.expiresAt} > ${t.createdAt}`),
+  ],
+);
+
+/**
+ * Saved advisor conversations (only with the participant's advisor consent). At most one open
+ * conversation per participant; "start a new chat" archives it. `userTurns` lets the per-conversation
+ * message cap carry over when a conversation is continued. Deleted with the participant (retention: 12 months from joining).
+ */
+export const advisorConversations = pgTable(
+  "advisor_conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    locale: text("locale").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+    archivedAt: ts("archived_at"),
+    userTurns: smallint("user_turns").notNull().default(0),
+  },
+  (t) => [
+    index("advisor_conversations_participant_idx").on(t.participantId),
+    uniqueIndex("advisor_conversations_one_open_idx").on(t.participantId).where(sql`${t.archivedAt} IS NULL`),
+    check("advisor_conversations_locale_check", sql`${t.locale} IN ('he', 'en')`),
+    check("advisor_conversations_turns_check", sql`${t.userTurns} >= 0`),
+  ],
+);
+
+/** One message of a saved conversation. User text is stored only after the email, phone and name redaction. */
+export const advisorMessages = pgTable(
+  "advisor_messages",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => advisorConversations.id, { onDelete: "cascade" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    role: text("role").notNull(),
+    text: text("text").notNull(),
+    /** A catalog experiment the advisor reply suggested, if any. */
+    suggestedExperimentId: text("suggested_experiment_id"),
+  },
+  (t) => [
+    index("advisor_messages_conversation_idx").on(t.conversationId, t.id),
+    check("advisor_messages_role_check", sql`${t.role} IN ('user', 'advisor')`),
+    check("advisor_messages_text_check", sql`char_length(${t.text}) BETWEEN 1 AND 2000`),
+    check("advisor_messages_suggestion_check", sql`${t.suggestedExperimentId} IS NULL OR ${t.role} = 'advisor'`),
+  ],
+);
+
+export const pilotSchema = {
+  participants,
+  sessions,
+  journeyEvents,
+  experiments,
+  deletions,
+  pilotFeedback,
+  participantDevices,
+  restoreTokens,
+  advisorConversations,
+  advisorMessages,
+};

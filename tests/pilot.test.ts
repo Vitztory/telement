@@ -26,7 +26,7 @@ import * as retentionRoute from "@/app/api/cron/retention/route";
 
 let pg: PGlite;
 let store: PilotStore;
-const TABLES = ["participants", "sessions", "journey_events", "experiments", "deletions", "pilot_feedback"];
+const TABLES = ["participants", "sessions", "journey_events", "experiments", "deletions", "pilot_feedback", "participant_devices", "restore_tokens", "advisor_conversations", "advisor_messages"];
 
 beforeAll(async () => {
   pg = new PGlite();
