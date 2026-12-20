@@ -102,3 +102,32 @@ export function redactPII(text: string, names: (string | null | undefined)[] = [
 }
 
 export const userTurns = (messages: Pick<AdvisorMessage, "role">[]) => messages.filter((m) => m.role === "user").length;
+
+// ---------------------------------------------------------------------------
+// Saved conversations (pilot participants who said yes to saving; see ADVISOR_CONSENT_VERSION)
+// ---------------------------------------------------------------------------
+
+/** One message as saved and returned. Only advisor replies can carry a suggested catalog experiment. */
+export type SavedAdvisorMessage = { role: "user" | "advisor"; text: string; experimentId: string | null };
+/** The participant's open conversation. `userTurns` counts toward ADVISOR_MAX_TURNS (it carries over on continue). */
+export type SavedConversation = { id: string; userTurns: number; messages: SavedAdvisorMessage[] };
+
+export const StartConversationSchema = z.object({ locale: z.enum(["en", "he"]) }).strict();
+
+/** New messages for the open conversation, in order. Raw text is capped generously; real limits apply after cleaning. */
+export const SaveMessagesSchema = z
+  .object({
+    messages: z
+      .array(
+        z
+          .object({
+            role: z.enum(["user", "advisor"]),
+            text: z.string().min(1).max(ADVISOR_REPLY_MAX_CHARS * 2),
+            experimentId: z.enum(EXPERIMENT_IDS).nullable().optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(ADVISOR_MAX_TURNS * 2),
+  })
+  .strict();

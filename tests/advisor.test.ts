@@ -300,12 +300,12 @@ describe("gender-neutral Hebrew", () => {
   it("the privacy page and consent mention Gemini, and say chats are saved only by choice, in the pilot", async () => {
     const [en, he] = await Promise.all([loadMessages("en"), loadMessages("he")]);
     expect(en.Privacy.advisorBody).toMatch(/Google \(Gemini\)/);
-    expect(en.Privacy.advisorBody).toMatch(/Without the pilot, we don't save the conversation/);
+    expect(en.Privacy.advisorBody).toMatch(/Without the pilot, the conversation is kept only in this browser and we don't save it/);
     expect(en.Privacy.advisorBody).toMatch(/we ask once whether to save it/);
     expect(en.Privacy.advisorBody).toMatch(/12 months/);
     expect(en.Privacy.advisorBody).toMatch(/no name or contact details/);
     expect(he.Privacy.advisorBody).toMatch(/Gemini/);
-    expect(he.Privacy.advisorBody).toMatch(/בלי הפיילוט, אנחנו לא שומרים את השיחה/);
+    expect(he.Privacy.advisorBody).toMatch(/בלי הפיילוט, השיחה נשמרת רק בדפדפן הזה, ואנחנו לא שומרים אותה/);
     expect(he.Privacy.advisorBody).toMatch(/12 חודשים/);
     expect(en.Pilot.storeAdvisor).toMatch(/only if you choose/);
     expect(he.Pilot.storeAdvisor).toMatch(/רק אם בוחרים/);
@@ -315,7 +315,8 @@ describe("gender-neutral Hebrew", () => {
       expect(m.Privacy).not.toHaveProperty("neverAdvisor");
     }
     // Without a saved yes the chat notice still says nothing is saved; with one, it says so.
-    expect(en.Advisor.notice).toMatch(/We don't save the conversation/);
+    expect(en.Advisor.notice).toMatch(/kept only in this browser; we don't save it on our server/);
+    expect(he.Advisor.notice).toMatch(/רק בדפדפן הזה, ולא אצלנו/);
     expect(en.Advisor.noticeSaved).toMatch(/saved with your pilot data/);
     expect(he.Advisor.noticeSaved).toMatch(/נשמרת אצלנו/);
   });

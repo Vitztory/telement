@@ -19,6 +19,7 @@ vi.mock("@/i18n/navigation", () => ({
 import { AdvisorChat } from "@/components/discover/AdvisorChat";
 import { userActions } from "@/state/userStore";
 import { resetPilotClientForTests } from "@/state/pilotStore";
+import { ADVISOR_CHAT_KEY } from "@/state/advisorChatStore";
 import { CONSENT_VERSION } from "@/services/pilot/constants";
 import { profileRepository } from "@/services/storage";
 
@@ -271,4 +272,188 @@ describe("AdvisorChat: asking pilot participants once whether to save the chat",
     within(group).getByRole("button", { name: "להמשיך בלי לשמור" });
     expect(group.textContent).not.toMatch(/[\u0590-\u05ff]\/[\u0590-\u05ff]/);
   });
+});
+
+describe("AdvisorChat: coming back to a conversation, and saving it for those who said yes", () => {
+  type Req = { url: string; method: string; body: Record<string, unknown> | undefined };
+  type Msg = { role: string; text: string; experimentId?: string | null };
+  let reqs: Req[];
+  let consentState: "pending" | "accepted" | "declined";
+  let server: { id: string; userTurns: number; messages: Msg[] } | null;
+  let nextId: number;
+  let suggest: string | null;
+
+  beforeEach(() => {
+    reqs = [];
+    consentState = "accepted";
+    server = null;
+    nextId = 1;
+    suggest = null;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        const method = init.method ?? "GET";
+        const body = init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined;
+        reqs.push({ url, method, body });
+        const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { "content-type": "application/json" } });
+        if (url === "/api/pilot/advisor") {
+          const turns = (body!.messages as Msg[]).filter((m) => m.role === "user").length;
+          return json({ status: "ok", reply: `Reply ${turns}`, experimentId: suggest });
+        }
+        if (url === "/api/pilot/advisor/consent") return json({ status: "ok", consent: consentState });
+        if (url === "/api/pilot/advisor/conversations" && method === "GET") return json({ status: "ok", conversation: server });
+        if (url === "/api/pilot/advisor/conversations") {
+          server = { id: `00000000-0000-4000-8000-00000000000${nextId++}`, userTurns: 0, messages: [] };
+          return json({ status: "ok", id: server.id });
+        }
+        const m = url.match(/^\/api\/pilot\/advisor\/conversations\/([^/]+)\/messages$/);
+        if (m && server && m[1] === server.id) {
+          const msgs = body!.messages as Msg[];
+          server.messages.push(...msgs.map((x) => ({ experimentId: null, ...x })));
+          server.userTurns += msgs.filter((x) => x.role === "user").length;
+          return json({ status: "ok", userTurns: server.userTurns });
+        }
+        return json({ status: "invalid" }, 404);
+      }),
+    );
+  });
+
+  const joinThisBrowser = () => {
+    localStorage.setItem("element-compass:pilot", JSON.stringify({ status: "joined", consentVersion: CONSENT_VERSION, contact: false }));
+    resetPilotClientForTests({ enabled: true });
+  };
+  const serverCalls = () => reqs.filter((r) => r.url.startsWith("/api/pilot/advisor/conversations"));
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  async function sendMessages(n: number, from = 1) {
+    const adult = screen.getByLabelText(en.Advisor.adult) as HTMLInputElement;
+    if (!adult.checked) fireEvent.click(adult);
+    const input = screen.getByLabelText(en.Advisor.inputLabel);
+    for (let i = from; i < from + n; i++) {
+      fireEvent.change(input, { target: { value: `message ${i}` } });
+      fireEvent.keyDown(input, { key: "Enter" });
+      await screen.findByText(`Reply ${i}`);
+    }
+  }
+  const plan = {
+    ...state,
+    experiments: [{ experimentId: "tinyApp", clusterId: "softwareDigital", status: "active" as const, startedAt: "2026-12-01T00:00:00.000Z" }],
+  };
+
+  it("same browser, outside the pilot: the chat is kept here, and coming back offers to continue it; the count carries on", async () => {
+    resetPilotClientForTests({ enabled: false });
+    renderChat("en", plan);
+    await sendMessages(2);
+    expect(JSON.parse(localStorage.getItem(ADVISOR_CHAT_KEY)!).messages).toHaveLength(4);
+    cleanup();
+
+    renderChat("en", plan);
+    const group = screen.getByRole("group", { name: en.Advisor.resumeTitle });
+    expect(group.textContent).toContain("It has 2 of 6 messages");
+    expect(screen.queryByRole("log")).toBeNull(); // nothing shown until a choice is made
+    fireEvent.click(within(group).getByRole("button", { name: en.Advisor.resumeContinue }));
+    expect(screen.getByText("Reply 2")).toBeTruthy();
+    expect(screen.getByLabelText("2 of 6 messages used")).toBeTruthy();
+    await sendMessages(4, 3);
+    expect(screen.getByText(en.Advisor.limitReached)).toBeTruthy(); // the cap counts the earlier messages
+    expect(serverCalls()).toEqual([]); // never sent to be saved
+  });
+
+  it("'Start a new conversation' clears only the chat: the count starts again, answers and experiments stay", async () => {
+    resetPilotClientForTests({ enabled: false });
+    renderChat("en", plan);
+    await sendMessages(6);
+    expect(screen.getByText(en.Advisor.limitReached)).toBeTruthy();
+    const before = JSON.stringify(profileRepository.load());
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.newChat }));
+    expect(screen.getByText(en.Advisor.newChatDone)).toBeTruthy();
+    expect(screen.getByLabelText("0 of 6 messages used")).toBeTruthy();
+    expect(screen.queryByText("Reply 1")).toBeNull();
+    expect(localStorage.getItem(ADVISOR_CHAT_KEY)).toBeNull();
+    expect(JSON.stringify(profileRepository.load())).toBe(before);
+
+    // From the "continue or start new" card, too.
+    await sendMessages(1);
+    cleanup();
+    renderChat("en", plan);
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.newChat }));
+    expect(screen.getByRole("log")).toBeTruthy();
+    expect(screen.queryByText("Reply 1")).toBeNull();
+  });
+
+  it("pilot participants without a yes to saving: nothing is sent to be saved", async () => {
+    for (const c of ["pending", "declined"] as const) {
+      consentState = c;
+      localStorage.clear();
+      joinThisBrowser();
+      renderChat();
+      await flush();
+      await sendMessages(1);
+      await flush();
+      expect(serverCalls(), c).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it("with a yes: each exchange is saved (with its suggested experiment), after the reply arrives", async () => {
+    joinThisBrowser();
+    suggest = "tinyApp";
+    renderChat();
+    await flush();
+    await sendMessages(1);
+    await waitForCalls(2);
+    expect(serverCalls().map((r) => `${r.method} ${r.url}`)).toEqual([
+      "GET /api/pilot/advisor/conversations",
+      "POST /api/pilot/advisor/conversations",
+      `POST /api/pilot/advisor/conversations/${server!.id}/messages`,
+    ]);
+    expect(server!.messages).toEqual([
+      { role: "user", text: "message 1", experimentId: null },
+      { role: "advisor", text: "Reply 1", experimentId: "tinyApp" },
+    ]);
+    suggest = null;
+    await sendMessages(1, 2);
+    await waitForCalls(3);
+    expect(server!.messages.slice(2)).toEqual([
+      { role: "user", text: "message 2", experimentId: null },
+      { role: "advisor", text: "Reply 2", experimentId: null },
+    ]);
+  });
+
+  it("with a yes: a conversation saved on our server (e.g. from another device) is offered to continue", async () => {
+    server = { id: "00000000-0000-4000-8000-0000000000aa", userTurns: 1, messages: [{ role: "user", text: "earlier question" }, { role: "advisor", text: "earlier answer", experimentId: "tinyApp" }] };
+    joinThisBrowser();
+    renderChat();
+    const group = await screen.findByRole("group", { name: en.Advisor.resumeTitle });
+    fireEvent.click(within(group).getByRole("button", { name: en.Advisor.resumeContinue }));
+    expect(screen.getByText("earlier answer")).toBeTruthy();
+    expect(screen.getByLabelText("1 of 6 messages used")).toBeTruthy();
+    expect(JSON.parse(localStorage.getItem(ADVISOR_CHAT_KEY)!)).toMatchObject({ serverId: server.id, savedCount: 2, suggestion: "tinyApp" });
+  });
+
+  it("with a yes: 'Start a new conversation' also starts a new one on our server (the old one is archived there)", async () => {
+    joinThisBrowser();
+    renderChat();
+    await flush();
+    await sendMessages(1);
+    await waitForCalls(2);
+    const first = server!.id;
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.newChat }));
+    await flush();
+    expect(server!.id).not.toBe(first);
+    expect(server!.messages).toEqual([]);
+  });
+
+  it("'Clear all data' removes the chat from this browser", async () => {
+    resetPilotClientForTests({ enabled: false });
+    renderChat();
+    await sendMessages(1);
+    expect(localStorage.getItem(ADVISOR_CHAT_KEY)).not.toBeNull();
+    userActions.clearAll();
+    expect(localStorage.getItem(ADVISOR_CHAT_KEY)).toBeNull();
+  });
+
+  async function waitForCalls(posts: number) {
+    for (let i = 0; i < 50 && serverCalls().filter((r) => r.method === "POST").length < posts; i++) await flush();
+    await flush();
+  }
 });

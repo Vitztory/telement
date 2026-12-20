@@ -15,6 +15,7 @@ import { CONTENT } from "@/content";
 import { profileRepository, STORAGE_KEY } from "@/services/storage";
 import { clearCachedInsights } from "@/services/ai/client";
 import { clearUiPrefs } from "./uiStore";
+import { clearChat } from "./advisorChatStore";
 import { logPilotEvent } from "./pilotStore";
 
 /**
@@ -154,6 +155,7 @@ export const userActions = {
     profileRepository.clear();
     clearCachedInsights();
     clearUiPrefs();
+    clearChat();
     cache = createEmptyState();
     emit();
   },

@@ -15,8 +15,10 @@ export const feedbackLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max
 export const advisorLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30 });
 /** Answering "save the advisor chat?": per participant. */
 export const advisorConsentLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 20 });
+/** Saving and reading saved advisor chats: per participant. */
+export const advisorSaveLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 120 });
 export const advisorGlobalLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 600 });
 
 export function resetPilotLimitsForTests() {
-  for (const l of [joinLimiter, syncLimiter, contactLimiter, deleteLimiter, adminLoginLimiter, exportLimiter, feedbackLimiter, advisorLimiter, advisorGlobalLimiter, advisorConsentLimiter]) l.reset();
+  for (const l of [joinLimiter, syncLimiter, contactLimiter, deleteLimiter, adminLoginLimiter, exportLimiter, feedbackLimiter, advisorLimiter, advisorGlobalLimiter, advisorConsentLimiter, advisorSaveLimiter]) l.reset();
 }

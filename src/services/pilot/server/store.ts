@@ -1,11 +1,12 @@
 import "server-only";
-import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
 import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
 import type { AdvisorConsentStatus, ContactInput, FeedbackInput } from "../schema";
-import { deletions, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
+import type { SavedAdvisorMessage, SavedConversation } from "@/services/advisor/schema";
+import { advisorConversations, advisorMessages, deletions, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
 export type Participant = typeof participants.$inferSelect;
@@ -70,6 +71,62 @@ export class PilotStore {
           : { advisorConsentVersion: null, advisorConsentAt: null, advisorConsentDeclinedAt: now },
       )
       .where(eq(participants.id, participantId));
+  }
+
+  /** The participant's open (not archived) advisor conversation, with its messages in order. */
+  async openConversation(participantId: string): Promise<SavedConversation | null> {
+    const [c] = await this.db
+      .select({ id: advisorConversations.id, userTurns: advisorConversations.userTurns })
+      .from(advisorConversations)
+      .where(and(eq(advisorConversations.participantId, participantId), isNull(advisorConversations.archivedAt)))
+      .limit(1);
+    if (!c) return null;
+    const rows = await this.db
+      .select({ role: advisorMessages.role, text: advisorMessages.text, experimentId: advisorMessages.suggestedExperimentId })
+      .from(advisorMessages)
+      .where(eq(advisorMessages.conversationId, c.id))
+      .orderBy(asc(advisorMessages.id));
+    return { id: c.id, userTurns: c.userTurns, messages: rows as SavedAdvisorMessage[] };
+  }
+
+  /** "Start a new chat": archives the open conversation (kept, with its messages) and opens an empty one. */
+  async startConversation(participantId: string, locale: string, now = new Date()): Promise<{ id: string }> {
+    return this.db.transaction(async (tx) => {
+      await tx
+        .update(advisorConversations)
+        .set({ archivedAt: now, updatedAt: now })
+        .where(and(eq(advisorConversations.participantId, participantId), isNull(advisorConversations.archivedAt)));
+      const [c] = await tx.insert(advisorConversations).values({ participantId, locale, createdAt: now, updatedAt: now }).returning({ id: advisorConversations.id });
+      return { id: c.id };
+    });
+  }
+
+  /**
+   * Appends messages to the participant's open conversation. The conversation row is locked, so two
+   * tabs can't both slip past the cap: if the new user messages would take it past `maxTurns`, nothing is saved.
+   */
+  async appendMessages(
+    participantId: string,
+    conversationId: string,
+    messages: SavedAdvisorMessage[],
+    maxTurns: number,
+    now = new Date(),
+  ): Promise<{ status: "ok"; userTurns: number } | { status: "notFound" } | { status: "turnLimit" }> {
+    return this.db.transaction(async (tx) => {
+      const [c] = await tx
+        .select({ userTurns: advisorConversations.userTurns })
+        .from(advisorConversations)
+        .where(and(eq(advisorConversations.id, conversationId), eq(advisorConversations.participantId, participantId), isNull(advisorConversations.archivedAt)))
+        .for("update");
+      if (!c) return { status: "notFound" as const };
+      const userTurns = c.userTurns + messages.filter((m) => m.role === "user").length;
+      if (userTurns > maxTurns) return { status: "turnLimit" as const };
+      await tx.insert(advisorMessages).values(
+        messages.map((m) => ({ conversationId, role: m.role, text: m.text, suggestedExperimentId: m.role === "advisor" ? m.experimentId : null, createdAt: now })),
+      );
+      await tx.update(advisorConversations).set({ userTurns, updatedAt: now }).where(eq(advisorConversations.id, conversationId));
+      return { status: "ok" as const, userTurns };
+    });
   }
 
   async touch(participantId: string, regionId?: string) {

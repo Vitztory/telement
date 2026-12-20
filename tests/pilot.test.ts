@@ -20,6 +20,8 @@ import * as loginRoute from "@/app/api/admin/login/route";
 import * as exportRoute from "@/app/api/admin/export/route";
 import * as retentionRoute from "@/app/api/cron/retention/route";
 import * as advisorConsentRoute from "@/app/api/pilot/advisor/consent/route";
+import * as conversationsRoute from "@/app/api/pilot/advisor/conversations/route";
+import * as messagesRoute from "@/app/api/pilot/advisor/conversations/[id]/messages/route";
 
 // ---------------------------------------------------------------------------
 // A real Postgres (PGlite, in memory) with the real migrations, so SQL, constraints and cascades are tested.
@@ -571,5 +573,141 @@ describe("advisor chat consent (asked once, in the chat)", () => {
     }
     expect((await answer(cookie, { accept: true, version: ADVISOR_CONSENT_VERSION }, "https://evil.test")).status).toBe(403);
     expect((await read(cookie)).consent).toBe("pending");
+  });
+});
+
+describe("saved advisor conversations (only with a yes to saving)", () => {
+  const consent = (cookie: string, accept = true) =>
+    advisorConsentRoute.POST(req("/api/pilot/advisor/consent", { cookie, body: { accept, version: ADVISOR_CONSENT_VERSION } }));
+  const getOpen = async (cookie?: string) => conversationsRoute.GET(req("/api/pilot/advisor/conversations", { method: "GET", cookie }));
+  const startNew = (cookie?: string, origin?: string) => conversationsRoute.POST(req("/api/pilot/advisor/conversations", { cookie, body: { locale: "he" }, origin }));
+  const save = (id: string, messages: unknown[], cookie?: string, origin?: string) =>
+    messagesRoute.POST(req(`/api/pilot/advisor/conversations/${id}/messages`, { cookie, body: { messages }, origin }), { params: Promise.resolve({ id }) });
+  const exchange = (n: number) => [
+    { role: "user", text: `question ${n}` },
+    { role: "advisor", text: `answer ${n}` },
+  ];
+  async function consenting() {
+    const cookie = await join();
+    await consent(cookie);
+    return cookie;
+  }
+  const newConversation = async (cookie: string) => ((await (await startNew(cookie)).json()) as { id: string }).id;
+
+  it("without a yes to the current wording, nothing is read or written", async () => {
+    expect((await getOpen()).status).toBe(401);
+    const pending = await join();
+    expect((await getOpen(pending)).status).toBe(403);
+    expect(await (await startNew(pending)).json()).toMatchObject({ reason: "noConsent" });
+    const declined = await join("203.0.113.8");
+    await consent(declined, false);
+    expect((await startNew(declined)).status).toBe(403);
+
+    // A yes to an older wording no longer counts.
+    const older = await consenting();
+    const id = await newConversation(older);
+    await pg.query(`UPDATE participants SET advisor_consent_version = 'older'`);
+    expect((await save(id, exchange(1), older)).status).toBe(403);
+    expect((await getOpen(older)).status).toBe(403);
+    expect(await count("advisor_messages")).toBe(0);
+  });
+
+  it("saves messages after the same PII filter as the chat: emails, phones and the first name are replaced", async () => {
+    const cookie = await consenting();
+    await contactRoute.POST(req("/api/pilot/contact", { cookie, body: { firstName: "Dana", email: "dana@example.com", age: 24 } }));
+    expect(await (await getOpen(cookie)).json()).toEqual({ status: "ok", conversation: null });
+    const id = await newConversation(cookie);
+    const res = await save(
+      id,
+      [
+        { role: "user", text: "אני דנה? I'm Dana, dana@example.com or +972 50-123-4567\u202e" },
+        { role: "advisor", text: "**Try** this, Dana", experimentId: "tinyApp" },
+      ],
+      cookie,
+    );
+    expect(await res.json()).toEqual({ status: "ok", userTurns: 1 });
+    const rows = (await pg.query<{ role: string; text: string; suggested_experiment_id: string | null }>(`SELECT role, text, suggested_experiment_id FROM advisor_messages ORDER BY id`)).rows;
+    expect(rows[0].text).toBe("אני דנה? I'm [name], [email] or [phone]");
+    expect(rows[0].suggested_experiment_id).toBeNull();
+    expect(rows[1]).toEqual({ role: "advisor", text: "Try this, [name]", suggested_experiment_id: "tinyApp" });
+    for (const r of rows) expect(r.text).not.toMatch(/dana@|123-4567|Dana/);
+
+    const open = (await (await getOpen(cookie)).json()) as { conversation: { id: string; userTurns: number; messages: unknown[] } };
+    expect(open.conversation).toEqual({
+      id,
+      userTurns: 1,
+      messages: [
+        { role: "user", text: "אני דנה? I'm [name], [email] or [phone]", experimentId: null },
+        { role: "advisor", text: "Try this, [name]", experimentId: "tinyApp" },
+      ],
+    });
+  });
+
+  it("enforces the 6-message cap per conversation; a new conversation starts the count again and keeps the old one archived", async () => {
+    const cookie = await consenting();
+    const first = await newConversation(cookie);
+    for (let n = 1; n <= 6; n++) expect((await save(first, exchange(n), cookie)).status, `turn ${n}`).toBe(200);
+    const over = await save(first, exchange(7), cookie);
+    expect(over.status).toBe(409);
+    expect(await over.json()).toMatchObject({ reason: "turnLimit" });
+    expect(await count("advisor_messages")).toBe(12);
+
+    const second = await newConversation(cookie);
+    expect(second).not.toBe(first);
+    expect((await save(first, exchange(8), cookie)).status).toBe(404); // archived: no more messages
+    expect(await (await save(second, exchange(1), cookie)).json()).toEqual({ status: "ok", userTurns: 1 });
+    const convs = (await pg.query<{ id: string; archived: boolean; user_turns: number }>(`SELECT id, archived_at IS NOT NULL AS archived, user_turns FROM advisor_conversations ORDER BY created_at`)).rows;
+    expect(convs).toEqual([
+      { id: first, archived: true, user_turns: 6 },
+      { id: second, archived: false, user_turns: 1 },
+    ]);
+    expect(await count("advisor_messages")).toBe(14);
+  });
+
+  it("a batch that would pass the cap is refused whole", async () => {
+    const cookie = await consenting();
+    const id = await newConversation(cookie);
+    expect((await save(id, [1, 2, 3, 4, 5].flatMap(exchange), cookie)).status).toBe(200);
+    expect((await save(id, [6, 7].flatMap(exchange), cookie)).status).toBe(409);
+    expect(await count("advisor_messages")).toBe(10);
+  });
+
+  it("only the participant's own open conversation can be written to", async () => {
+    const mine = await consenting();
+    const theirs = await join("203.0.113.9");
+    await consent(theirs);
+    const theirId = await newConversation(theirs);
+    expect((await save(theirId, exchange(1), mine)).status).toBe(404);
+    expect((await save("not-a-uuid", exchange(1), mine)).status).toBe(404);
+    expect((await save("00000000-0000-4000-8000-000000000000", exchange(1), mine)).status).toBe(404);
+    expect(await count("advisor_messages")).toBe(0);
+  });
+
+  it("validates messages and refuses other websites", async () => {
+    const cookie = await consenting();
+    const id = await newConversation(cookie);
+    const bad = [
+      [],
+      [{ role: "system", text: "x" }],
+      [{ role: "user", text: "   " }],
+      [{ role: "user", text: "x".repeat(501) }],
+      [{ role: "user", text: "hi", experimentId: "tinyApp" }],
+      [{ role: "advisor", text: "hi", experimentId: "notAnExperiment" }],
+      [{ role: "user", text: "hi", name: "Dana" }],
+      Array.from({ length: 13 }, () => ({ role: "advisor", text: "x" })),
+    ];
+    for (const messages of bad) expect((await save(id, messages, cookie)).status, JSON.stringify(messages).slice(0, 60)).toBe(400);
+    expect((await save(id, exchange(1), cookie, "https://evil.test")).status).toBe(403);
+    expect((await startNew(cookie, "https://evil.test")).status).toBe(403);
+    expect(await count("advisor_messages")).toBe(0);
+  });
+
+  it("'Delete my data' deletes saved conversations too", async () => {
+    const cookie = await consenting();
+    const id = await newConversation(cookie);
+    await save(id, exchange(1), cookie);
+    await meRoute.DELETE(req("/api/pilot/me", { method: "DELETE", cookie }));
+    expect(await count("advisor_conversations")).toBe(0);
+    expect(await count("advisor_messages")).toBe(0);
   });
 });
