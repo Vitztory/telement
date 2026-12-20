@@ -1,0 +1,86 @@
+{
+  "people": {
+    "title": "Conversations, mentoring and professional connections",
+    "hint": "For example: set up half an hour over coffee with someone already working in the field, and ask what surprised them along the way.",
+    "methods": {
+      "coffeeChat": "Coffee meetups",
+      "friendTalk": "A talk with a good friend",
+      "mentoring": "Mentoring",
+      "personalGuide": "A personal guide",
+      "counseling": "Counseling",
+      "supervision": "Supervision",
+      "professionalInquiry": "Asking professionals about their work",
+      "interviews": "Interviews",
+      "jobShadowing": "Shadowing a professional",
+      "dialogue": "Dialogue",
+      "discussions": "Discussions",
+      "learningCommunity": "A learning community",
+      "studyGroup": "A study group",
+      "peerReview": "Peer review",
+      "feedback360": "360° feedback"
+    }
+  },
+  "doing": {
+    "title": "Doing, hands-on practice and the field",
+    "hint": "For example: take on one small task from the field and see it through from start to finish.",
+    "methods": {
+      "experiential": "Experiential learning",
+      "taskTrial": "Trying out a specific task",
+      "onTheJob": "On-the-job learning (OJT)",
+      "roleSwap": "Swapping roles with someone else in the organization",
+      "projects": "Projects",
+      "internship": "An internship",
+      "teachTopic": "Teaching a topic",
+      "committees": "Committees and steering teams",
+      "teamDevelopment": "Team development",
+      "learningLab": "A learning lab",
+      "workshops": "Workshops and masterclasses",
+      "volunteering": "Volunteering somewhere specific"
+    }
+  },
+  "exposure": {
+    "title": "Getting out, inspiration and exposure",
+    "hint": "For example: pick one talk, conference or exhibition this month and note one thing that sparked something.",
+    "methods": {
+      "trips": "Trips",
+      "visits": "Visits",
+      "exhibitions": "Exhibitions",
+      "conferences": "Professional conferences",
+      "seminars": "A seminar on a specific topic",
+      "lectures": "Lectures",
+      "observation": "Observation",
+      "sabbatical": "A sabbatical"
+    }
+  },
+  "reflection": {
+    "title": "Reading, writing and personal depth",
+    "hint": "For example: write a few lines in a journal after each step, and look back at them at the end of the week.",
+    "methods": {
+      "reading": "Reading",
+      "journaling": "Journaling",
+      "developmentPlan": "Writing a personal development plan",
+      "writing": "Writing books or articles",
+      "research": "Research",
+      "inquiry": "Inquiry and asking questions",
+      "lessonsLearned": "Learning from mistakes",
+      "meetings": "Meetings"
+    }
+  },
+  "digital": {
+    "title": "Digital tools, practice and structured feedback",
+    "hint": "For example: analyze one real case from the field, or film a short practice run and watch it back with curiosity.",
+    "methods": {
+      "onlineLearning": "Learning online",
+      "computerTraining": "Computer-based training",
+      "trainingCourses": "Training courses",
+      "certification": "Certification exams",
+      "briefings": "Briefings and presentations",
+      "businessGames": "Business games",
+      "caseStudies": "Case studies",
+      "benchmarking": "Learning from successful models (benchmarking)",
+      "videoFeedback": "Video feedback",
+      "managerReview": "Performance review by a manager",
+      "assessmentCenters": "Assessment centers"
+    }
+  }
+}

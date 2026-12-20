@@ -10,6 +10,7 @@ import { useLabels } from "@/components/shared/labels";
 import { useUserState, userActions } from "@/state/userStore";
 import { useStepChecks } from "@/state/uiStore";
 import { ExperimentMeta } from "./ExperimentMeta";
+import { LearningMethods } from "./LearningMethods";
 import { useAIInsights } from "@/state/useAIInsights";
 import { AIBadge } from "@/components/ai/AIConsentToggle";
 import type { AIInsights } from "@/services/ai";
@@ -71,6 +72,8 @@ export function ExperimentsView() {
           </div>
         </section>
       )}
+
+      <LearningMethods />
 
       {done.length > 0 && (
         <section>

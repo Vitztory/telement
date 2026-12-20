@@ -1,0 +1,86 @@
+{
+  "people": {
+    "title": "שיחה, ליווי וקשרים מקצועיים",
+    "hint": "למשל: לקבוע חצי שעה על כוס קפה עם מישהו שכבר עובד בתחום, ולשאול מה היה מפתיע בדרך.",
+    "methods": {
+      "coffeeChat": "מפגש חברתי על כוס קפה",
+      "friendTalk": "שיחה עם חבר טוב",
+      "mentoring": "חניכה",
+      "personalGuide": "מדריך אישי",
+      "counseling": "ייעוץ",
+      "supervision": "סופרוויז'ן",
+      "professionalInquiry": "תחקור אנשי מקצוע",
+      "interviews": "ראיונות",
+      "jobShadowing": "הצמדות כצל לאיש מקצוע",
+      "dialogue": "דיאלוג",
+      "discussions": "דיונים",
+      "learningCommunity": "קהילה לומדת",
+      "studyGroup": "קבוצת למידה",
+      "peerReview": "הערכת עמיתים",
+      "feedback360": "משוב 360"
+    }
+  },
+  "doing": {
+    "title": "עשייה, התנסות ושטח",
+    "hint": "למשל: לבחור משימה קטנה אחת מהתחום ולבצע אותה מההתחלה ועד הסוף.",
+    "methods": {
+      "experiential": "למידה התנסותית",
+      "taskTrial": "התנסות בביצוע משימה מסוימת",
+      "onTheJob": "למידה תוך כדי עבודה (OJT)",
+      "roleSwap": "חילופי תפקידים עם מישהו אחר בארגון",
+      "projects": "פרויקטים",
+      "internship": "התמחות",
+      "teachTopic": "ללמד נושא מסוים",
+      "committees": "ועדות וצוותי היגוי",
+      "teamDevelopment": "פיתוח צוות",
+      "learningLab": "מעבדת למידה",
+      "workshops": "סדנאות וכיתות אמן",
+      "volunteering": "התנדבות במקום מסוים"
+    }
+  },
+  "exposure": {
+    "title": "יציאה, השראה וחשיפה",
+    "hint": "למשל: לבחור הרצאה, כנס או תערוכה אחת בחודש הקרוב ולרשום דבר אחד שהדליק משהו.",
+    "methods": {
+      "trips": "טיולים",
+      "visits": "ביקורים",
+      "exhibitions": "תערוכות",
+      "conferences": "כנסים מקצועיים",
+      "seminars": "סמינר בנושא מסוים",
+      "lectures": "הרצאות",
+      "observation": "תצפית",
+      "sabbatical": "יציאה לשבתון"
+    }
+  },
+  "reflection": {
+    "title": "קריאה, כתיבה ועומק אישי",
+    "hint": "למשל: לכתוב כמה שורות ביומן אחרי כל צעד, ולחזור אליהן בסוף השבוע.",
+    "methods": {
+      "reading": "קריאה",
+      "journaling": "כתיבת יומן",
+      "developmentPlan": "כתיבת תוכנית התפתחות אישית",
+      "writing": "כתיבת ספרים או מאמרים",
+      "research": "מחקר",
+      "inquiry": "חקירה ושאילת שאלות",
+      "lessonsLearned": "הפקת לקחים מטעויות",
+      "meetings": "פגישות"
+    }
+  },
+  "digital": {
+    "title": "כלים דיגיטליים, תרגול ומשוב מובנה",
+    "hint": "למשל: לנתח מקרה אמיתי אחד מהתחום, או לצלם תרגול קצר ולצפות בו שוב בעין סקרנית.",
+    "methods": {
+      "onlineLearning": "למידה באמצעות האינטרנט",
+      "computerTraining": "אימון באמצעות מחשב",
+      "trainingCourses": "קורסי אימון",
+      "certification": "מבחני הסמכה",
+      "briefings": "תדריכים ומצגות",
+      "businessGames": "משחקי עסקים",
+      "caseStudies": "ניתוחי מקרה (Case studies)",
+      "benchmarking": "למידה ממודלים מצליחים (Benchmarking)",
+      "videoFeedback": "משוב באמצעות וידאו",
+      "managerReview": "הערכת ביצוע על ידי מנהל",
+      "assessmentCenters": "מרכזי הערכה"
+    }
+  }
+}

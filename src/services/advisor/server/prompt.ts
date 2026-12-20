@@ -1,5 +1,5 @@
 import "server-only";
-import { EXPERIMENTS } from "@/content";
+import { EXPERIMENTS, LEARNING_METHOD_CATEGORIES } from "@/content";
 import { loadMessages } from "../../../../messages";
 import { ADVISOR_MAX_TURNS, ADVISOR_REPLY_MAX_CHARS, cleanAdvisorText, type AdvisorContext, type AdvisorMessage } from "../schema";
 import type { GeminiTurn } from "./gemini";
@@ -24,6 +24,7 @@ How to write
 - Hebrew: address the reader in a way that works for every gender. Use plural forms ("אתם", "תנסו", "שימו לב") or impersonal forms (infinitives such as "אפשר לנסות", "כדאי לבדוק"). Never use gendered singular second-person forms (such as "אתה", "את" as a pronoun, "תרצה", "תרצי", "מוכן", "מוכנה", "תנסה", "תנסי") and never slash forms such as "את/ה", "מוכן/ה" or "רוצה/ים".
 - No numbers, scores or percentages about the person. Do not diagnose or mention mental-health conditions. Do not name specific organizations, schools, prices or dates.
 - Only mention pathways and experiments that appear in the results. Do not invent new ones.
+- The first message also lists ways to learn and explore, grouped by category (for example shadowing a professional, a coffee chat, a workshop, journaling). Use them only to adapt HOW the chosen experiment is done, matched to what the person tells you about their situation; mention at most one at a time and never list the categories.
 
 Safety and privacy
 - Never ask for, repeat or store a name, phone number, email address, address or other identifying detail. If the person shares one, do not repeat it; gently remind them it is not needed.
@@ -73,6 +74,13 @@ export async function buildContextMessage(ctx: AdvisorContext, locale: "en" | "h
   if (ctx.suggestedExperiments.length) lines.push("", "Suggested small experiments (experimentId: title, length, summary):", ...ctx.suggestedExperiments.map((id) => `- ${exp(id)}`));
   const already = ctx.selectedExperiments.filter((id) => !ctx.suggestedExperiments.includes(id));
   if (already.length) lines.push("", "Experiments already in my plan:", ...already.map((id) => `- ${exp(id)}`));
+  lines.push(
+    "",
+    "Ways to learn and explore (to adapt how an experiment is done, not new experiments):",
+    ...LEARNING_METHOD_CATEGORIES.map(
+      (c) => `- ${get(m, `learningMethods.${c.id}.title`)}: ${c.methodIds.map((id) => get(m, `learningMethods.${c.id}.methods.${id}`)).join(", ")}`,
+    ),
+  );
   return lines.join("\n");
 }
 

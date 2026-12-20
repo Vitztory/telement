@@ -255,6 +255,9 @@ describe("advisor helpers", () => {
     const msg = await buildContextMessage(context, "en");
     expect(msg).toContain("Write in: English");
     expect(msg).not.toMatch(/aptitude\.|passion\./);
+    expect(msg).toContain("Ways to learn and explore");
+    expect(msg).toContain("Shadowing a professional");
+    expect(await buildContextMessage(context, "he")).toContain("הצמדות כצל לאיש מקצוע");
   });
 });
 
@@ -274,6 +277,8 @@ describe("gender-neutral Hebrew", () => {
     const strings: string[] = [];
     const walk = (v: unknown) => (typeof v === "string" ? strings.push(v) : v && typeof v === "object" && Object.values(v).forEach(walk));
     walk(m.Advisor);
+    walk(m.learningMethods);
+    walk([m.Experiments.methodsTitle, m.Experiments.methodsSubtitle, m.Experiments.methodsCount]);
     walk([m.Privacy.advisorTitle, m.Privacy.advisorBody, m.Privacy.neverAdvisor, m.Pilot.neverAdvisor, m.Pilot.privateNote]);
     expect(strings.length).toBeGreaterThan(25);
     for (const s of strings) {

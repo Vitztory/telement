@@ -19,7 +19,7 @@ export const ADVISOR_MAX_CHARS = 500;
 export const ADVISOR_REPLY_MAX_CHARS = 900;
 export const ADVISOR_MAX_BODY_BYTES = 24_000;
 /** Bump when the system prompt or reply shape changes. */
-export const ADVISOR_PROMPT_VERSION = "2026-12-20.1";
+export const ADVISOR_PROMPT_VERSION = "2026-12-20.2";
 
 const DIMENSION_IDS = DIMENSIONS.map((d) => d.id) as [string, ...string[]];
 const CLUSTER_IDS = CLUSTERS.map((c) => c.id) as [string, ...string[]];

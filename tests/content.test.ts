@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import fs from "node:fs";
 import path from "node:path";
-import { CLUSTERS, DIMENSIONS, EXPERIMENTS, QUESTIONS } from "@/content";
+import { CLUSTERS, DIMENSIONS, EXPERIMENTS, LEARNING_METHOD_CATEGORIES, LEARNING_METHOD_IDS, QUESTIONS } from "@/content";
 
 const LOCALES = ["en", "he"];
-const FILES = ["ui", "dimensions", "questions", "pathways", "experiments", "coaching", "regions", "market"];
+const FILES = ["ui", "dimensions", "questions", "pathways", "experiments", "coaching", "regions", "market", "learningMethods"];
 
 const load = (locale: string, file: string) =>
   JSON.parse(fs.readFileSync(path.join(__dirname, "..", "messages", locale, `${file}.json`), "utf8"));
@@ -129,8 +129,19 @@ describe("locale files", () => {
       }
       const e = load(locale, "experiments");
       for (const x of EXPERIMENTS) for (const k of ["title", "summary", "step1", "step2", "step3", "reflect"]) expect(get(e, `${x.id}.${k}`), `${locale} ${x.id}.${k}`).toBeTypeOf("string");
+      const lm = load(locale, "learningMethods");
+      for (const c of LEARNING_METHOD_CATEGORIES) {
+        for (const k of ["title", "hint"]) expect(get(lm, `${c.id}.${k}`), `${locale} ${c.id}.${k}`).toBeTypeOf("string");
+        for (const id of c.methodIds) expect(get(lm, `${c.id}.methods.${id}`), `${locale} ${c.id}.${id}`).toBeTypeOf("string");
+      }
       const d = load(locale, "dimensions");
       for (const dim of DIMENSIONS) expect(get(d, `${dim.id}.name`)).toBeTypeOf("string");
     }
+  });
+
+  it("groups learning methods into five categories with unique ids", () => {
+    expect(LEARNING_METHOD_CATEGORIES).toHaveLength(5);
+    expect(new Set(LEARNING_METHOD_IDS).size).toBe(LEARNING_METHOD_IDS.length);
+    expect(LEARNING_METHOD_IDS.length).toBeGreaterThanOrEqual(50);
   });
 });

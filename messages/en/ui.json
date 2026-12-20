@@ -234,7 +234,10 @@
     "drop": "Remove",
     "forPathway": "Pathway: {name}",
     "progress": "{done} of {total} steps",
-    "ready": "All steps done. Time for a quick check-in!"
+    "ready": "All steps done. Time for a quick check-in!",
+    "methodsTitle": "More ways to learn and explore",
+    "methodsSubtitle": "Any experiment can be done in more than one way. Browse for ideas and pick what fits your pace and situation right now.",
+    "methodsCount": "{count} ways"
   },
   "CheckIn": {
     "title": "How did it go?",
