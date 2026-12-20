@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { profileRepository } from "@/services/storage";
 import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION, SYNC_MAX_EVENTS, type FeedbackRating } from "@/services/pilot/constants";
 import type { JourneyEvent, TimedJourneyEvent } from "@/services/pilot/events";
-import type { AdvisorConsentStatus, PilotStatusResponse } from "@/services/pilot/schema";
+import type { AdvisorConsentStatus, PilotStatusResponse, RestoreSnapshot } from "@/services/pilot/schema";
 
 /**
  * The pilot, as seen from the browser.
@@ -251,6 +251,39 @@ export const pilotActions = {
     if (!r?.ok) return false;
     cacheAdvisorConsent(accept ? "accepted" : "declined");
     return true;
+  },
+  /**
+   * "Send me a link" on a device that isn't signed in. The server answers the same whether or not the
+   * address is on file, so "ok" only means "if it's ours, a link is on its way".
+   */
+  async requestRestore(email: string, locale: string): Promise<"ok" | "invalidEmail" | "rateLimited" | "unavailable" | "error"> {
+    const r = await post("/api/pilot/restore/request", { email, locale: locale === "en" ? "en" : "he" }).catch(() => null);
+    if (!r) return "error";
+    if (r.ok) return "ok";
+    if (r.code === 429) return "rateLimited";
+    if (r.code === 503) return "unavailable";
+    if (r.code === 400) return "invalidEmail";
+    return "error";
+  },
+  /**
+   * Confirms a restore link on this device (the person pressed the button), then reads the server copy.
+   * On success this browser is a pilot participant again; the caller puts `snapshot` into local state.
+   */
+  async confirmRestore(token: string): Promise<{ status: "ok"; snapshot: RestoreSnapshot } | { status: "invalidLink" | "rateLimited" | "error" }> {
+    const r = await post("/api/pilot/restore/verify", { t: token }).catch(() => null);
+    if (!r) return { status: "error" };
+    if (r.code === 429) return { status: "rateLimited" };
+    if (r.code === 400) return { status: "invalidLink" };
+    if (!r.ok) return { status: "error" };
+    const s = await fetch("/api/pilot/sync", { cache: "no-store" })
+      .then(async (res) => (res.ok ? ((await res.json()) as { snapshot?: RestoreSnapshot }).snapshot : undefined))
+      .catch(() => undefined);
+    if (!s) return { status: "error" };
+    enabled = true;
+    writeJson(ADVISOR_CONSENT_KEY, null);
+    writeJson(QUEUE_KEY, null);
+    setChoice({ status: "joined", consentVersion: CONSENT_VERSION, contact: s.contact });
+    return { status: "ok", snapshot: s };
   },
   continuePrivately() {
     setChoice({ status: "private" });

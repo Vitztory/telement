@@ -17,8 +17,12 @@ export const advisorLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max:
 export const advisorConsentLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 20 });
 /** Saving and reading saved advisor chats: per participant. */
 export const advisorSaveLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 120 });
+/** Magic-link restore. Requests per IP and per address (keyed by its hash); link confirmations per IP. */
+export const restoreIpLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 10 });
+export const restoreEmailLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 3 });
+export const restoreVerifyLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 20 });
 export const advisorGlobalLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 600 });
 
 export function resetPilotLimitsForTests() {
-  for (const l of [joinLimiter, syncLimiter, contactLimiter, deleteLimiter, adminLoginLimiter, exportLimiter, feedbackLimiter, advisorLimiter, advisorGlobalLimiter, advisorConsentLimiter, advisorSaveLimiter]) l.reset();
+  for (const l of [joinLimiter, syncLimiter, contactLimiter, deleteLimiter, adminLoginLimiter, exportLimiter, feedbackLimiter, advisorLimiter, advisorGlobalLimiter, advisorConsentLimiter, advisorSaveLimiter, restoreIpLimiter, restoreEmailLimiter, restoreVerifyLimiter]) l.reset();
 }

@@ -1,12 +1,12 @@
 import "server-only";
-import { and, asc, desc, eq, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
 import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
-import type { AdvisorConsentStatus, ContactInput, FeedbackInput } from "../schema";
+import type { AdvisorConsentStatus, ContactInput, FeedbackInput, RestoreSnapshot } from "../schema";
 import type { SavedAdvisorMessage, SavedConversation } from "@/services/advisor/schema";
-import { advisorConversations, advisorMessages, deletions, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
+import { advisorConversations, advisorMessages, deletions, restoreTokens, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
 export type Participant = typeof participants.$inferSelect;
@@ -127,6 +127,84 @@ export class PilotStore {
       await tx.update(advisorConversations).set({ userTurns, updatedAt: now }).where(eq(advisorConversations.id, conversationId));
       return { status: "ok" as const, userTurns };
     });
+  }
+
+  // -------------------------------------------------------------------------
+  // Magic-link restore
+  // -------------------------------------------------------------------------
+
+  /** The participant who left this contact email (stored lowercased); the most recently active one if several did. */
+  async participantForRestoreEmail(email: string): Promise<{ id: string } | null> {
+    const [p] = await this.db
+      .select({ id: participants.id })
+      .from(participants)
+      .where(eq(participants.email, email.trim().toLowerCase()))
+      .orderBy(desc(participants.lastSeenAt))
+      .limit(1);
+    return p ?? null;
+  }
+
+  /** Stores the hash of a new single-use link token, and clears links that have expired. */
+  async createRestoreToken(participantId: string, tokenHash: string, ttlMs: number, now = new Date()) {
+    await this.db.delete(restoreTokens).where(lt(restoreTokens.expiresAt, now));
+    await this.db.insert(restoreTokens).values({ participantId, tokenHash, createdAt: now, expiresAt: new Date(now.getTime() + ttlMs) });
+  }
+
+  /** Uses a link token: only once, and only before it expires (one atomic update). Returns whose it was. */
+  async consumeRestoreToken(tokenHash: string, now = new Date()): Promise<string | null> {
+    const [row] = await this.db
+      .update(restoreTokens)
+      .set({ usedAt: now })
+      .where(and(eq(restoreTokens.tokenHash, tokenHash), isNull(restoreTokens.usedAt), gt(restoreTokens.expiresAt, now)))
+      .returning({ participantId: restoreTokens.participantId });
+    return row?.participantId ?? null;
+  }
+
+  /** Signs in another device (its cookie token hash) without signing out the others. */
+  async addDevice(participantId: string, tokenHash: string, now = new Date()) {
+    await this.db.insert(participantDevices).values({ participantId, tokenHash, createdAt: now, lastSeenAt: now });
+    await this.touch(participantId);
+  }
+
+  /** The latest server copy of the participant's own data, for a restored device (current session only). */
+  async restoreSnapshot(participantId: string): Promise<RestoreSnapshot> {
+    const sessionId = await this.currentSessionId(participantId);
+    const [[p], [s], xs, evs] = await Promise.all([
+      this.db.select({ regionId: participants.regionId, contactAt: participants.contactAt }).from(participants).where(eq(participants.id, participantId)),
+      this.db.select({ answers: sessions.answers }).from(sessions).where(eq(sessions.id, sessionId)),
+      this.db
+        .select({ experimentId: experiments.experimentId, clusterId: experiments.clusterId, status: experiments.status, startedAt: experiments.startedAt })
+        .from(experiments)
+        .where(and(eq(experiments.participantId, participantId), eq(experiments.sessionId, sessionId)))
+        .orderBy(asc(experiments.startedAt)),
+      this.db
+        .select({ id: journeyEvents.id, type: journeyEvents.type, payload: journeyEvents.payload, occurredAt: journeyEvents.occurredAt })
+        .from(journeyEvents)
+        .where(and(eq(journeyEvents.sessionId, sessionId), inArray(journeyEvents.type, ["checkIn", "hypothesis", "beat"])))
+        .orderBy(asc(journeyEvents.id)),
+    ]);
+    const checkIns: RestoreSnapshot["checkIns"] = [];
+    const hypotheses = new Map<string, RestoreSnapshot["hypotheses"][number]>();
+    let beat: RestoreSnapshot["beat"] = null;
+    for (const e of evs) {
+      const d = e.payload as Record<string, unknown>;
+      if (e.type === "checkIn")
+        checkIns.push({ id: `restored-${e.id}`, experimentId: String(d.experimentId), createdAt: e.occurredAt.toISOString(), energy: Number(d.energy), ease: Number(d.ease), wantMore: Number(d.wantMore) });
+      else if (e.type === "hypothesis") {
+        const key = String(d.hypothesisId);
+        if (d.reaction) hypotheses.set(key, { checkpoint: String(d.checkpoint), id: key, reaction: d.reaction as "spotOn" | "close" | "notMe" });
+        else hypotheses.delete(key);
+      } else if (e.type === "beat") beat = d.status as RestoreSnapshot["beat"];
+    }
+    return {
+      answers: (s?.answers as Record<string, unknown>) ?? {},
+      regionId: p?.regionId ?? null,
+      experiments: xs.map((x) => ({ ...x, status: x.status as RestoreSnapshot["experiments"][number]["status"], startedAt: x.startedAt.toISOString() })),
+      checkIns,
+      hypotheses: [...hypotheses.values()],
+      beat,
+      contact: Boolean(p?.contactAt),
+    };
   }
 
   async touch(participantId: string, regionId?: string) {

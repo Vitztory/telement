@@ -555,7 +555,17 @@
     "deleteServerConfirm": "This permanently deletes everything we saved on our server for you (answers, steps, contact details and saved advisor chats) and stops sending. What's in this browser stays. Continue?",
     "deleteServerDone": "Deleted. Nothing about you is saved on our server, and nothing more will be sent.",
     "deleteServerError": "Couldn't delete right now. Please try again in a moment.",
-    "deleting": "Deleting…"
+    "deleting": "Deleting…",
+    "restoreTitle": "In the pilot on another device?",
+    "restoreBody": "You can open your pilot data here: your answers, experiments and any saved advisor chat. This works if you left an email address at the end of Discover.",
+    "restoreEmail": "The email you gave in the pilot",
+    "restoreSend": "Send me a link",
+    "restoreSending": "Sending…",
+    "restoreSent": "If this address is in our pilot, a link is on its way. It works for 15 minutes, and only once. It's worth checking your spam folder too.",
+    "restoreInvalidEmail": "That address doesn't look right. Please check it and try again.",
+    "restoreRateLimited": "Too many requests in a row. Please try again in an hour.",
+    "restoreUnavailable": "Opening your data on another device isn't available right now.",
+    "restoreError": "Couldn't send right now. Please try again in a moment."
   },
   "Privacy": {
     "metaTitle": "Privacy",
@@ -570,6 +580,7 @@
     "pilotJourney": "Your steps in Discover: reactions to hunches, swapped picks, the real-world check, the experiments you choose, and your check-in ratings.",
     "pilotContact": "At the end: your first name, age, and a WhatsApp number or email.",
     "pilotCookie": "A random code in a cookie, so our server knows it's the same device. We store only a scrambled (hashed) version of it.",
+    "pilotRestore": "If you left an email address, you can ask for a link to it to open your data on another device. The link works for 15 minutes and only once, and we store only a scrambled (hashed) version of it.",
     "pilotFeedback": "Any feedback you send, linked to your pilot data.",
     "pilotAdvisor": "Your chat with the Element Advisor, only if you choose to save it. We ask once, in the chat itself. We save the text after our server removes emails, phone numbers and your first name.",
     "whyTitle": "Why",
@@ -683,5 +694,29 @@
     "fallbackWithExperiment": "The advisor isn't available right now, but you can start without it. The small step that fits your results best: \"{experiment}\", {days} days. Add it to your plan and see how it feels in real life.",
     "fallbackNoExperiment": "The advisor isn't available right now. Meanwhile, look through the pathways that came up and pick one small experiment for the coming week.",
     "privacyLink": "Privacy details"
+  },
+  "Restore": {
+    "metaTitle": "Back to your pilot data",
+    "title": "Open your pilot data on this device",
+    "body": "Pressing the button connects this device to your pilot data: your answers, experiments and saved advisor chat, if there is one. Your other device stays signed in.",
+    "replaceWarning": "This browser already has answers or experiments, and they'll be replaced by your pilot data. If you need them, export them to a file from your Profile first.",
+    "confirm": "Open my data here",
+    "working": "Opening…",
+    "notMe": "Didn't ask for this link here? Just close this page. Nothing will change.",
+    "done": "Done. Your pilot data is now open on this device.",
+    "toProfile": "Go to my profile",
+    "noLink": "There's no valid link here. You can request a new one from your Profile.",
+    "invalidLink": "This link was already used, or more than 15 minutes have passed. You can request a new one from your Profile.",
+    "rateLimited": "Too many tries in a row. Please try again in an hour.",
+    "error": "Couldn't open your data right now. Please request a new link and try again.",
+    "newLink": "Request a new link"
+  },
+  "RestoreEmail": {
+    "subject": "Your link back to Element Compass",
+    "heading": "Your link back to Element Compass",
+    "intro": "Someone asked to open your Element Compass pilot data on another device.",
+    "button": "Open my data",
+    "expiry": "The link works for 15 minutes, and only once. When the page opens, press the confirm button there.",
+    "ignore": "If you didn't ask for this, you can ignore this email. Nothing will change."
   }
 }

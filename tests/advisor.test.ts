@@ -278,6 +278,8 @@ describe("gender-neutral Hebrew", () => {
     const walk = (v: unknown) => (typeof v === "string" ? strings.push(v) : v && typeof v === "object" && Object.values(v).forEach(walk));
     walk(m.Advisor);
     walk(m.learningMethods);
+    walk([m.Restore, m.RestoreEmail, m.Privacy.pilotRestore]);
+    walk(Object.entries(m.Pilot).filter(([k]) => k.startsWith("restore")).map(([, v]) => v));
     walk([m.Experiments.methodsTitle, m.Experiments.methodsSubtitle, m.Experiments.methodsCount]);
     walk([m.Privacy.advisorTitle, m.Privacy.advisorBody, m.Privacy.pilotAdvisor, m.Pilot.storeAdvisor, m.Pilot.deleteServerConfirm, m.Pilot.privateNote]);
     expect(strings.length).toBeGreaterThan(25);

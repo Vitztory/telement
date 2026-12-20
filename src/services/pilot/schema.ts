@@ -139,6 +139,22 @@ export function validateFeedback(input: z.infer<typeof FeedbackRequestSchema>): 
 }
 
 export type PilotStatusResponse = { enabled: boolean; joined: boolean; contact: boolean };
+/** "Send me a link": the address typed on the new device, and the language for the email. */
+export const RestoreRequestSchema = z.object({ email: z.string().max(254), locale: z.enum(["en", "he"]) }).strict();
+/** The token from the link's #t= fragment (base64url, as made by newToken). */
+export const RestoreVerifySchema = z.object({ t: z.string().regex(/^[A-Za-z0-9_-]{32,100}$/) }).strict();
+
+/** What a restored device gets back: the latest server copy of this participant's own data (IDs and ratings only). */
+export type RestoreSnapshot = {
+  answers: Record<string, unknown>;
+  regionId: string | null;
+  experiments: { experimentId: string; clusterId: string; status: "active" | "completed" | "dropped"; startedAt: string }[];
+  checkIns: { id: string; experimentId: string; createdAt: string; energy: number; ease: number; wantMore: number }[];
+  hypotheses: { checkpoint: string; id: string; reaction: "spotOn" | "close" | "notMe" }[];
+  beat: "done" | "later" | "skipped" | null;
+  contact: boolean;
+};
+
 /** The participant's answer to "save the advisor chat?". Exactly this version can be accepted. */
 export const AdvisorConsentRequestSchema = z.object({ accept: z.boolean(), version: z.literal(ADVISOR_CONSENT_VERSION) }).strict();
 /** pending: not asked yet, or said yes to an older wording; declined: never asked again. */

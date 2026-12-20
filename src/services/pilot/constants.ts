@@ -12,6 +12,8 @@ export const CONSENT_VERSION = "2026-12-20";
 export const ADVISOR_CONSENT_VERSION = "2026-12-20";
 /** Pilot data is deleted automatically after this many days (the privacy page says "12 months"). */
 export const RETENTION_DAYS = 365;
+/** Magic-link restore: how long a link works (it also works only once). */
+export const RESTORE_TOKEN_TTL_MS = 15 * 60 * 1000;
 /** Server storage is for adults only; younger people use the app privately in their browser. */
 export const MIN_PILOT_AGE = 18;
 export const MAX_AGE = 99;

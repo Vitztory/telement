@@ -52,6 +52,7 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("pilotJourney")}</li>
           <li>{t("pilotContact")}</li>
           <li>{t("pilotCookie")}</li>
+          <li>{t("pilotRestore")}</li>
           <li>{t("pilotFeedback")}</li>
           <li>{t("pilotAdvisor")}</li>
         </ul>

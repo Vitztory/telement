@@ -8,7 +8,7 @@ import { CONTENT, QUESTIONS } from "@/content";
 import { pilotSchema } from "@/services/pilot/server/db/schema";
 import { PilotStore, setPilotStoreForTests, type PilotDb } from "@/services/pilot/server/store";
 import { resetPilotLimitsForTests } from "@/services/pilot/server/limits";
-import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION } from "@/services/pilot/constants";
+import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION, RESTORE_TOKEN_TTL_MS } from "@/services/pilot/constants";
 import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, toCsv } from "@/services/pilot/server/export";
 import * as statusRoute from "@/app/api/pilot/route";
 import * as joinRoute from "@/app/api/pilot/join/route";
@@ -21,6 +21,10 @@ import * as exportRoute from "@/app/api/admin/export/route";
 import * as retentionRoute from "@/app/api/cron/retention/route";
 import * as advisorConsentRoute from "@/app/api/pilot/advisor/consent/route";
 import * as conversationsRoute from "@/app/api/pilot/advisor/conversations/route";
+import * as restoreRequestRoute from "@/app/api/pilot/restore/request/route";
+import * as restoreVerifyRoute from "@/app/api/pilot/restore/verify/route";
+import { setRestoreMailerForTests, buildRestoreEmail } from "@/services/pilot/server/restoreMail";
+import { hashToken } from "@/services/pilot/server/auth";
 import * as messagesRoute from "@/app/api/pilot/advisor/conversations/[id]/messages/route";
 
 // ---------------------------------------------------------------------------
@@ -709,5 +713,170 @@ describe("saved advisor conversations (only with a yes to saving)", () => {
     await meRoute.DELETE(req("/api/pilot/me", { method: "DELETE", cookie }));
     expect(await count("advisor_conversations")).toBe(0);
     expect(await count("advisor_messages")).toBe(0);
+  });
+});
+
+describe("magic-link restore", () => {
+  type Mail = { to: string; locale: string; link: string };
+  let mails: Mail[];
+  beforeEach(() => {
+    mails = [];
+    setRestoreMailerForTests(async (m) => void mails.push(m));
+    vi.stubEnv("RESEND_API_KEY", "re_test");
+    vi.stubEnv("EMAIL_FROM", "Element Compass <hello@app.test>");
+    vi.stubEnv("APP_URL", "https://app.test/");
+  });
+  afterEach(() => setRestoreMailerForTests(undefined));
+
+  const ask = (email: string, init: { ip?: string; origin?: string; locale?: string; extra?: Record<string, unknown> } = {}) =>
+    restoreRequestRoute.POST(req("/api/pilot/restore/request", { body: { email, locale: init.locale ?? "he", ...init.extra }, ip: init.ip, origin: init.origin }));
+  const verify = (t: unknown, init: { ip?: string; origin?: string } = {}) => restoreVerifyRoute.POST(req("/api/pilot/restore/verify", { body: { t }, ip: init.ip, origin: init.origin }));
+  const tokenOf = (m: Mail) => new URL(m.link).hash.replace("#t=", "");
+  async function participantWithEmail(email = "dana@example.com", ip = "203.0.113.20") {
+    const cookie = await join(ip);
+    await contactRoute.POST(req("/api/pilot/contact", { cookie, body: { firstName: "Dana", email, age: 24 } }));
+    return cookie;
+  }
+
+  it("is off without email sending and a public APP_URL", async () => {
+    vi.stubEnv("APP_URL", "");
+    expect((await ask("dana@example.com")).status).toBe(503);
+    vi.stubEnv("APP_URL", "https://app.test");
+    vi.stubEnv("RESEND_API_KEY", "");
+    expect((await ask("dana@example.com")).status).toBe(503);
+  });
+
+  it("answers the same whether or not the address is in the pilot; only a known one gets a link", async () => {
+    await participantWithEmail();
+    const known = await ask("  Dana@Example.com ");
+    const unknown = await ask("nobody@example.com", { ip: "203.0.113.21" });
+    expect(known.status).toBe(200);
+    expect(unknown.status).toBe(200);
+    expect(await known.json()).toEqual(await unknown.json());
+    expect(known.headers.get("set-cookie")).toBeNull();
+    expect(mails).toHaveLength(1);
+    expect(mails[0]).toMatchObject({ to: "dana@example.com", locale: "he" });
+    expect(mails[0].link).toMatch(/^https:\/\/app\.test\/he\/restore#t=[A-Za-z0-9_-]{43}$/);
+    expect(await count("restore_tokens")).toBe(1);
+  });
+
+  it("stores only the token's hash, valid for 15 minutes", async () => {
+    await participantWithEmail();
+    await ask("dana@example.com", { locale: "en" });
+    const token = tokenOf(mails[0]);
+    expect(mails[0].link.startsWith("https://app.test/en/restore#t=")).toBe(true);
+    const rows = (await pg.query<{ token_hash: string; ttl: number }>(`SELECT token_hash, extract(epoch from expires_at - created_at)::int AS ttl FROM restore_tokens`)).rows;
+    expect(rows).toEqual([{ token_hash: hashToken(token), ttl: RESTORE_TOKEN_TTL_MS / 1000 }]);
+    expect(JSON.stringify(rows)).not.toContain(token);
+  });
+
+  it("validates the request and refuses other websites", async () => {
+    expect((await ask("not-an-email")).status).toBe(400);
+    expect((await ask("dana@example.com", { extra: { name: "Dana" } })).status).toBe(400);
+    expect((await ask("dana@example.com", { locale: "fr" })).status).toBe(400);
+    expect((await ask("dana@example.com", { origin: "https://evil.test" })).status).toBe(403);
+  });
+
+  it("limits requests per address (whatever the IP) and per IP (whatever the address)", async () => {
+    for (let i = 0; i < 3; i++) expect((await ask("someone@example.com", { ip: `198.51.100.${i}` })).status).toBe(200);
+    expect((await ask("someone@example.com", { ip: "198.51.100.99" })).status).toBe(429);
+    for (let i = 0; i < 10; i++) expect((await ask(`person${i}@example.com`, { ip: "192.0.2.50" })).status).toBe(200);
+    expect((await ask("another@example.com", { ip: "192.0.2.50" })).status).toBe(429);
+  });
+
+  it("happy path: confirming signs this device in as another device of the same participant, and returns their data", async () => {
+    const original = await participantWithEmail();
+    const events = [
+      { type: "hypothesis", checkpoint: "flow", hypothesisId: "passion:passion.healthWellbeing", reaction: "spotOn" },
+      { type: "beat", status: "done" },
+      { type: "finishCta", experimentId: "careVolunteer", clusterId: "healthCare" },
+      { type: "checkIn", experimentId: "careVolunteer", energy: 5, ease: 4, wantMore: 3 },
+    ].map((e) => ({ ...e, at: at() }));
+    const answers = someAnswers();
+    await syncRoute.POST(req("/api/pilot/sync", { cookie: original, body: { answers, events, regionId: "il" } }));
+    await ask("dana@example.com");
+
+    const res = await verify(tokenOf(mails[0]), { ip: "203.0.113.30" });
+    expect(res.status).toBe(200);
+    const fresh = cookieOf(res);
+    expect(fresh).toMatch(/^ec_pilot=/);
+    expect(fresh).not.toBe(original);
+    expect(await count("participant_devices")).toBe(2);
+    expect(await count("participants")).toBe(1);
+
+    // Both devices are signed in as the same participant.
+    for (const cookie of [original, fresh]) expect(await (await statusRoute.GET(req("/api/pilot", { method: "GET", cookie }))).json()).toMatchObject({ joined: true, contact: true });
+
+    const snap = (await (await syncRoute.GET(req("/api/pilot/sync", { method: "GET", cookie: fresh }))).json()) as { snapshot: Record<string, unknown> };
+    expect(snap.snapshot).toMatchObject({
+      answers,
+      regionId: "il",
+      experiments: [{ experimentId: "careVolunteer", clusterId: "healthCare", status: "completed" }],
+      checkIns: [{ experimentId: "careVolunteer", energy: 5, ease: 4, wantMore: 3 }],
+      hypotheses: [{ checkpoint: "flow", id: "passion:passion.healthWellbeing", reaction: "spotOn" }],
+      beat: "done",
+      contact: true,
+    });
+    expect(JSON.stringify(snap)).not.toMatch(/Dana|example\.com|note/);
+  });
+
+  it("a link works only once", async () => {
+    await participantWithEmail();
+    await ask("dana@example.com");
+    const token = tokenOf(mails[0]);
+    expect((await verify(token)).status).toBe(200);
+    const again = await verify(token, { ip: "203.0.113.31" });
+    expect(again.status).toBe(400);
+    expect(await again.json()).toMatchObject({ reason: "invalidLink" });
+    expect(again.headers.get("set-cookie")).toBeNull();
+    expect(await count("participant_devices")).toBe(2);
+  });
+
+  it("an expired link is refused, with the same answer as an unknown one", async () => {
+    await participantWithEmail();
+    await ask("dana@example.com");
+    await pg.query(`UPDATE restore_tokens SET created_at = now() - interval '20 minutes', expires_at = now() - interval '5 minutes'`);
+    const expired = await verify(tokenOf(mails[0]));
+    const unknown = await verify("x".repeat(43), { ip: "203.0.113.32" });
+    expect(expired.status).toBe(400);
+    expect(await expired.json()).toEqual(await unknown.json());
+    expect(await count("participant_devices")).toBe(1);
+  });
+
+  it("refuses malformed tokens and other websites, and limits confirmations per IP", async () => {
+    expect((await verify("short")).status).toBe(400);
+    expect((await verify(42)).status).toBe(400);
+    expect((await verify("y".repeat(43), { origin: "https://evil.test" })).status).toBe(403);
+    for (let i = 0; i < 20; i++) await verify("z".repeat(43), { ip: "192.0.2.77" });
+    expect((await verify("z".repeat(43), { ip: "192.0.2.77" })).status).toBe(429);
+  });
+
+  it("the snapshot is only the participant's own, needs the cookie, and holds only the current session", async () => {
+    expect((await syncRoute.GET(req("/api/pilot/sync", { method: "GET" }))).status).toBe(401);
+    const cookie = await join();
+    await syncRoute.POST(req("/api/pilot/sync", { cookie, body: { answers: someAnswers(), events: [{ type: "finishCta", experimentId: "tinyApp", clusterId: "softwareDigital", at: at() }] } }));
+    await syncRoute.POST(req("/api/pilot/sync", { cookie, body: { answers: {}, events: [{ type: "restart", at: at() }] } }));
+    const snap = (await (await syncRoute.GET(req("/api/pilot/sync", { method: "GET", cookie }))).json()) as { snapshot: { answers: object; experiments: unknown[] } };
+    expect(snap.snapshot.answers).toEqual({});
+    expect(snap.snapshot.experiments).toEqual([]);
+  });
+
+  it("deleting the participant deletes their links and devices", async () => {
+    const cookie = await participantWithEmail();
+    await ask("dana@example.com");
+    await meRoute.DELETE(req("/api/pilot/me", { method: "DELETE", cookie }));
+    expect(await count("restore_tokens")).toBe(0);
+    expect(await count("participant_devices")).toBe(0);
+    expect((await verify(tokenOf(mails[0]))).status).toBe(400);
+  });
+
+  it("the email: one link, its expiry and 'ignore if it wasn't you', in the person's language, HTML-escaped", async () => {
+    const he = await buildRestoreEmail("he", "https://app.test/he/restore#t=abc");
+    expect(he.html).toContain('dir="rtl"');
+    expect(he.html).toContain('href="https://app.test/he/restore#t=abc"');
+    expect(he.text).toContain("15 דקות");
+    const en = await buildRestoreEmail("en", 'https://app.test/en/restore#t="><script>');
+    expect(en.html).not.toContain("<script>");
+    expect(en.subject).toBe("Your link back to Element Compass");
   });
 });

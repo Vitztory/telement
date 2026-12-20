@@ -6,10 +6,12 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui";
 import { pilotActions, usePilot } from "@/state/pilotStore";
 import { PilotContact } from "./PilotContact";
+import { RestoreRequest } from "./RestoreRequest";
 
 /**
  * The pilot part of "Your data": whether anything is on our server, a non-blocking prompt for
- * missing contact details, and the real server-side "Delete my data".
+ * missing contact details, the real server-side "Delete my data", and (on a browser that isn't in the
+ * pilot) "In the pilot on another device?", which emails a one-time link to open that data here.
  * Renders nothing while the pilot is off.
  */
 export function PilotPanel({ showPrivacyLink = true }: { showPrivacyLink?: boolean }) {
@@ -51,6 +53,7 @@ export function PilotPanel({ showPrivacyLink = true }: { showPrivacyLink?: boole
           }}
         />
       )}
+      {!joined && <RestoreRequest />}
       <div className="flex flex-wrap items-center gap-3">
         {joined && (
           <Button variant="danger" size="sm" disabled={busy} onClick={del}>
