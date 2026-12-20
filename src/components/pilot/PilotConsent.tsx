@@ -54,6 +54,7 @@ export function PilotConsent() {
               <li>{t("neverNotes")}</li>
               <li>{t("neverDevice")}</li>
               <li>{t("neverAds")}</li>
+              <li>{t("neverAdvisor")}</li>
             </ul>
           </div>
         </div>

@@ -66,6 +66,7 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("neverIp")}</li>
           <li>{t("neverReport")}</li>
           <li>{t("neverTracking")}</li>
+          <li>{t("neverAdvisor")}</li>
         </ul>
       </Section>
 
@@ -87,6 +88,10 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
 
       <Section title={t("feedbackTitle")}>
         <p className={p}>{t("feedbackBody")}</p>
+      </Section>
+
+      <Section title={t("advisorTitle")}>
+        <p className={p}>{t("advisorBody")}</p>
       </Section>
 
       <section id="delete" className="space-y-3 rounded-card border border-line bg-card p-5 shadow-soft">

@@ -27,6 +27,7 @@ import { FogMap } from "./FogMap";
 import { HypothesisCheckpoint } from "./HypothesisCheckpoint";
 import { RealWorldBeat } from "./RealWorldBeat";
 import { FinishClimax } from "./FinishClimax";
+import { AdvisorChat } from "./AdvisorChat";
 
 const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
 const STEPS: JourneyStep[] = buildJourney(CHAPTERS);
@@ -172,6 +173,8 @@ function Flow({ state }: { state: UserState }) {
                   }
                 }}
               />
+              {/* Optional chat that turns the results into one small experiment (18+, never saved). */}
+              {contactOutcome !== "underage" && <AdvisorChat analysis={analysis} state={state} />}
               {/* Quiet, optional pilot feedback under the results (only while the pilot runs). */}
               <FeedbackCard />
             </>

@@ -208,6 +208,26 @@ and tailored steps for 1–2 curated experiments (Experiments). It never scores,
   `AI_EFFORT`, `AI_TIMEOUT_MS`). Anthropic's server-side fallback model is enabled for policy refusals.
   Bump `AI_PROMPT_VERSION` in `src/services/ai/schema.ts` whenever the prompt changes.
 
+### Element Advisor chat (optional, Gemini)
+
+"Talk it through with the Element Advisor" (`src/components/discover/AdvisorChat.tsx`) sits under the Discover finish screen
+and turns the results into one small 7–14 day experiment in a short conversation.
+
+- **Opt-in, 18+**: the opening reflection and quick replies are local; nothing is sent until the person ticks "I'm 18 or older"
+  and sends a message. The chat lives only in component memory and is never stored (neither in the browser nor on our server).
+- **Route**: `POST /api/pilot/advisor` (`src/app/api/pilot/advisor/route.ts`): same-origin check, body cap, Zod schema
+  (`src/services/advisor/schema.ts`), max **6 user messages** per conversation, **500 characters** per message,
+  control/bidi-override characters removed, and rate limits per pilot participant or IP plus a global cap (`src/services/pilot/server/limits.ts`).
+- **No PII to Gemini**: the context is engine IDs only (rendered as localized labels on the server); unknown request fields are
+  dropped; emails, phone numbers and the pilot participant's first name are replaced with `[email]`/`[phone]`/`[name]` before the call.
+- **Gemini over REST** (`src/services/advisor/server/gemini.ts`, no SDK): `GEMINI_API_KEY` (server-only, sent as a header),
+  optional `GEMINI_MODEL` (default `gemini-3.5-flash`) and `GEMINI_TIMEOUT_MS`. Structured output lets the reply propose one
+  experiment ID, which must be one of the IDs the browser sent; the UI then offers "Add to my plan".
+- **Fallback**: no key, an API error, a block, a timeout or unreadable output all return a built-in localized reply that points to
+  the best catalog experiment, so the chat never breaks.
+- **Prompt**: `src/services/advisor/server/prompt.ts` (warm Ken Robinson-inspired mentor, 2–4 sentences, one experiment or one
+  question, gender-neutral plural/impersonal Hebrew, no slash forms). Bump `ADVISOR_PROMPT_VERSION` when it changes.
+
 ## Email or download my report (optional)
 
 On the Profile, people can email themselves a clean summary or download the same report as an `.html` file.

@@ -2,7 +2,7 @@
  * Pilot ("join the pilot") settings shared by client and server. Change CONSENT_VERSION whenever
  * the consent wording or what we store changes, so every stored consent can be traced to its text.
  */
-export const CONSENT_VERSION = "2026-12-16";
+export const CONSENT_VERSION = "2026-12-20";
 /** Pilot data is deleted automatically after this many days (the privacy page says "12 months"). */
 export const RETENTION_DAYS = 365;
 /** Server storage is for adults only; younger people use the app privately in their browser. */

@@ -11,6 +11,10 @@ export const exportLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 
 /** Feedback: per IP (anonymous) or per participant. Generous enough for a real person, tight enough for scripts. */
 export const feedbackLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 8 });
 
+/** Advisor chat: per participant or IP (five full conversations an hour), plus a global cap that protects the API budget. */
+export const advisorLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 30 });
+export const advisorGlobalLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, max: 600 });
+
 export function resetPilotLimitsForTests() {
-  for (const l of [joinLimiter, syncLimiter, contactLimiter, deleteLimiter, adminLoginLimiter, exportLimiter, feedbackLimiter]) l.reset();
+  for (const l of [joinLimiter, syncLimiter, contactLimiter, deleteLimiter, adminLoginLimiter, exportLimiter, feedbackLimiter, advisorLimiter, advisorGlobalLimiter]) l.reset();
 }
