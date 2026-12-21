@@ -1,16 +1,26 @@
 import "server-only";
-import { and, asc, desc, eq, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, or, sql } from "drizzle-orm";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import { analyze, USER_STATE_VERSION, type AnswerMap } from "@/domain";
 import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
 import type { ContactInput, FeedbackInput } from "../schema";
-import { deletions, experiments, journeyEvents, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
+import { advisorConversations, advisorMessages, deletions, deviceTokens, experiments, journeyEvents, participants, pilotFeedback, pilotSchema, restoreTokens, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
 export type Participant = typeof participants.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Feedback = typeof pilotFeedback.$inferSelect;
+export type StoredAdvisorMessage = { role: "user" | "advisor"; text: string; experimentId: string | null };
+export type StoredConversation = {
+  id: string;
+  locale: string;
+  turnCount: number;
+  suggestedExperimentId: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  messages: StoredAdvisorMessage[];
+};
 
 /** Bump when scoring or matching rules change, so stored profiles can be told apart. */
 export const METHODOLOGY_VERSION = "2026-12";
@@ -41,9 +51,24 @@ export class PilotStore {
     return { participantId, createdAt: now, updatedAt: now, stateVersion: USER_STATE_VERSION, methodologyVersion: METHODOLOGY_VERSION, answers: {}, ...c };
   }
 
+  /** The participant behind a cookie token: the device that joined, or a device added with a restore link. */
   async participantByTokenHash(tokenHash: string): Promise<Participant | null> {
     const [p] = await this.db.select().from(participants).where(eq(participants.tokenHash, tokenHash)).limit(1);
-    return p ?? null;
+    if (p) return p;
+    const [d] = await this.db
+      .select({ participant: participants, deviceId: deviceTokens.id })
+      .from(deviceTokens)
+      .innerJoin(participants, eq(participants.id, deviceTokens.participantId))
+      .where(eq(deviceTokens.tokenHash, tokenHash))
+      .limit(1);
+    if (!d) return null;
+    await this.db.update(deviceTokens).set({ lastSeenAt: new Date() }).where(eq(deviceTokens.id, d.deviceId));
+    return d.participant;
+  }
+
+  /** Re-consent: the same participant accepts the current consent text (nothing else changes). */
+  async updateConsent(participantId: string, consentVersion: string) {
+    await this.db.update(participants).set({ consentVersion, consentAt: new Date(), adultConfirmed: true }).where(eq(participants.id, participantId));
   }
 
   async touch(participantId: string, regionId?: string) {
@@ -137,8 +162,10 @@ export class PilotStore {
    * Retention: deletes everyone who joined before `cutoff` (their feedback goes with them),
    * and any other feedback older than `cutoff`. Returns how many of each were deleted.
    */
-  async purgeOlderThan(cutoff: Date): Promise<{ participants: number; feedback: number }> {
+  async purgeOlderThan(cutoff: Date, now = new Date()): Promise<{ participants: number; feedback: number }> {
     return this.db.transaction(async (tx) => {
+      // Sign-in links that were used or have expired are never needed again.
+      await tx.delete(restoreTokens).where(or(lt(restoreTokens.expiresAt, now), sql`${restoreTokens.usedAt} is not null`));
       const gone = await tx.delete(participants).where(lt(participants.createdAt, cutoff)).returning({ id: participants.id });
       if (gone.length) await tx.insert(deletions).values(gone.map(() => ({ reason: "retention" })));
       const oldFeedback = await tx.delete(pilotFeedback).where(lt(pilotFeedback.createdAt, cutoff)).returning({ id: pilotFeedback.id });
@@ -146,13 +173,155 @@ export class PilotStore {
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Restore on another device (one-time sign-in links)
+  // -------------------------------------------------------------------------
+
+  /** Participants whose saved email matches (case-insensitive), most recently active first. */
+  async participantIdsByEmail(email: string): Promise<string[]> {
+    const rows = await this.db
+      .select({ id: participants.id })
+      .from(participants)
+      .where(sql`lower(${participants.email}) = ${email.trim().toLowerCase()}`)
+      .orderBy(desc(participants.lastSeenAt));
+    return rows.map((r) => r.id);
+  }
+
+  async createRestoreToken(participantId: string, tokenHash: string, expiresAt: Date) {
+    await this.db.insert(restoreTokens).values({ participantId, tokenHash, expiresAt });
+  }
+
+  /** Uses a restore token exactly once: unused and not expired. Returns the participant ID, or null. */
+  async consumeRestoreToken(tokenHash: string, now = new Date()): Promise<string | null> {
+    const [row] = await this.db
+      .update(restoreTokens)
+      .set({ usedAt: now })
+      .where(and(eq(restoreTokens.tokenHash, tokenHash), isNull(restoreTokens.usedAt), gt(restoreTokens.expiresAt, now)))
+      .returning({ participantId: restoreTokens.participantId });
+    return row?.participantId ?? null;
+  }
+
+  async addDeviceToken(participantId: string, tokenHash: string) {
+    await this.db.insert(deviceTokens).values({ participantId, tokenHash });
+  }
+
+  /**
+   * What a restored device needs: the current session's answers, the latest hunch reactions and real-world check
+   * (from journey events), the experiments, and whether contact details are on file.
+   */
+  async restoreData(participantId: string) {
+    const sessionId = await this.currentSessionId(participantId);
+    const [[session], [participant], events, xs] = await Promise.all([
+      this.db.select({ answers: sessions.answers }).from(sessions).where(eq(sessions.id, sessionId)).limit(1),
+      this.db.select().from(participants).where(eq(participants.id, participantId)).limit(1),
+      this.db
+        .select({ type: journeyEvents.type, payload: journeyEvents.payload })
+        .from(journeyEvents)
+        .where(and(eq(journeyEvents.sessionId, sessionId), or(eq(journeyEvents.type, "hypothesis"), eq(journeyEvents.type, "beat"))))
+        .orderBy(asc(journeyEvents.id)),
+      this.db.select().from(experiments).where(eq(experiments.participantId, participantId)).orderBy(asc(experiments.startedAt)),
+    ]);
+    const hypotheses = new Map<string, { checkpoint: string; id: string; reaction: string }>();
+    let beat: string | undefined;
+    for (const e of events) {
+      const pl = e.payload as { checkpoint?: string; hypothesisId?: string; reaction?: string | null; status?: string };
+      if (e.type === "beat") beat = pl.status;
+      else if (pl.checkpoint && pl.hypothesisId) {
+        if (pl.reaction) hypotheses.set(pl.checkpoint, { checkpoint: pl.checkpoint, id: pl.hypothesisId, reaction: pl.reaction });
+        else hypotheses.delete(pl.checkpoint);
+      }
+    }
+    return {
+      answers: (session?.answers ?? {}) as AnswerMap,
+      hypotheses: [...hypotheses.values()],
+      beat,
+      experiments: xs.map((x) => ({ experimentId: x.experimentId, clusterId: x.clusterId, status: x.status, startedAt: x.startedAt.toISOString() })),
+      regionId: participant?.regionId ?? undefined,
+      contact: Boolean(participant?.contactAt),
+      consentVersion: participant?.consentVersion ?? "",
+    };
+  }
+
+  // -------------------------------------------------------------------------
+  // Element Advisor chats (only for participants whose consent covers them)
+  // -------------------------------------------------------------------------
+
+  async activeConversation(participantId: string): Promise<StoredConversation | null> {
+    const [c] = await this.db
+      .select()
+      .from(advisorConversations)
+      .where(and(eq(advisorConversations.participantId, participantId), eq(advisorConversations.status, "active")))
+      .limit(1);
+    if (!c) return null;
+    const messages = await this.db
+      .select({ role: advisorMessages.role, text: advisorMessages.text, experimentId: advisorMessages.experimentId })
+      .from(advisorMessages)
+      .where(eq(advisorMessages.conversationId, c.id))
+      .orderBy(asc(advisorMessages.id));
+    return {
+      id: c.id,
+      locale: c.locale,
+      turnCount: c.turnCount,
+      suggestedExperimentId: c.suggestedExperimentId,
+      createdAt: c.createdAt,
+      updatedAt: c.updatedAt,
+      messages: messages as StoredAdvisorMessage[],
+    };
+  }
+
+  /** "Start a new chat": archives the active conversation (if any). The map, answers and plan are untouched. */
+  async archiveActiveConversation(participantId: string) {
+    await this.db
+      .update(advisorConversations)
+      .set({ status: "archived", updatedAt: new Date() })
+      .where(and(eq(advisorConversations.participantId, participantId), eq(advisorConversations.status, "active")));
+  }
+
+  /**
+   * Saves one exchange. Creates the active conversation on first use (with the opening reflection the person saw),
+   * then appends the person's message and the reply, and updates the turn count and the latest suggestion.
+   */
+  async appendAdvisorExchange(input: {
+    participantId: string;
+    locale: "en" | "he";
+    promptVersion: string;
+    /** Messages to add, in order (the opening, when the conversation is new, then the user message and the reply). */
+    messages: StoredAdvisorMessage[];
+    turnCount: number;
+    suggestedExperimentId: string | null;
+  }): Promise<string> {
+    // Looked up before the transaction: a query on `this.db` inside it would wait on the transaction's own connection.
+    const sessionId = await this.currentSessionId(input.participantId);
+    return this.db.transaction(async (tx) => {
+      let [c] = await tx
+        .select({ id: advisorConversations.id, suggested: advisorConversations.suggestedExperimentId })
+        .from(advisorConversations)
+        .where(and(eq(advisorConversations.participantId, input.participantId), eq(advisorConversations.status, "active")))
+        .limit(1);
+      if (!c) {
+        [c] = await tx
+          .insert(advisorConversations)
+          .values({ participantId: input.participantId, sessionId, locale: input.locale, promptVersion: input.promptVersion })
+          .returning({ id: advisorConversations.id, suggested: advisorConversations.suggestedExperimentId });
+      }
+      await tx.insert(advisorMessages).values(input.messages.map((m) => ({ conversationId: c.id, participantId: input.participantId, ...m })));
+      await tx
+        .update(advisorConversations)
+        .set({ turnCount: input.turnCount, suggestedExperimentId: input.suggestedExperimentId ?? c.suggested, updatedAt: new Date() })
+        .where(eq(advisorConversations.id, c.id));
+      return c.id;
+    });
+  }
+
   async exportData() {
-    const [ps, ss, es, xs, fb] = await Promise.all([
+    const [ps, ss, es, xs, fb, cs, ms] = await Promise.all([
       this.db.select().from(participants).orderBy(asc(participants.createdAt)),
       this.db.select().from(sessions).orderBy(asc(sessions.createdAt)),
       this.db.select().from(journeyEvents).orderBy(asc(journeyEvents.id)),
       this.db.select().from(experiments).orderBy(asc(experiments.startedAt)),
       this.db.select().from(pilotFeedback).orderBy(asc(pilotFeedback.createdAt)),
+      this.db.select().from(advisorConversations).orderBy(asc(advisorConversations.createdAt)),
+      this.db.select().from(advisorMessages).orderBy(asc(advisorMessages.id)),
     ]);
     // Never export the cookie token hash.
     const participantsOut = ps.map((p) => {
@@ -160,7 +329,8 @@ export class PilotStore {
       delete copy.tokenHash;
       return copy as Omit<Participant, "tokenHash">;
     });
-    return { participants: participantsOut, sessions: ss, events: es, experiments: xs, feedback: fb };
+    // Device and sign-in token hashes are never exported either.
+    return { participants: participantsOut, sessions: ss, events: es, experiments: xs, feedback: fb, advisorConversations: cs, advisorMessages: ms };
   }
 
   async deletionCount(): Promise<number> {

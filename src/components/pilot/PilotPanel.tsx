@@ -6,6 +6,7 @@ import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui";
 import { pilotActions, usePilot } from "@/state/pilotStore";
 import { PilotContact } from "./PilotContact";
+import { RestoreRequest } from "./RestoreRequest";
 
 /**
  * The pilot part of "Your data": whether anything is on our server, a non-blocking prompt for
@@ -14,7 +15,7 @@ import { PilotContact } from "./PilotContact";
  */
 export function PilotPanel({ showPrivacyLink = true }: { showPrivacyLink?: boolean }) {
   const t = useTranslations("Pilot");
-  const { enabled, choice } = usePilot();
+  const { enabled, choice, restore } = usePilot();
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [addContact, setAddContact] = useState(false);
@@ -51,6 +52,7 @@ export function PilotPanel({ showPrivacyLink = true }: { showPrivacyLink?: boole
           }}
         />
       )}
+      {!joined && restore && <RestoreRequest collapsible />}
       <div className="flex flex-wrap items-center gap-3">
         {joined && (
           <Button variant="danger" size="sm" disabled={busy} onClick={del}>

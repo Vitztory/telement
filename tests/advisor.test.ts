@@ -274,7 +274,9 @@ describe("gender-neutral Hebrew", () => {
     const strings: string[] = [];
     const walk = (v: unknown) => (typeof v === "string" ? strings.push(v) : v && typeof v === "object" && Object.values(v).forEach(walk));
     walk(m.Advisor);
-    walk([m.Privacy.advisorTitle, m.Privacy.advisorBody, m.Privacy.neverAdvisor, m.Pilot.neverAdvisor, m.Pilot.privateNote]);
+    walk(m.Restore);
+    walk([m.Privacy.advisorTitle, m.Privacy.advisorBody, m.Privacy.pilotAdvisor, m.Privacy.restoreTitle, m.Privacy.restoreBody]);
+    walk([m.Pilot.storeAdvisor, m.Pilot.restoreNote, m.Pilot.reconsentNote, m.Pilot.privateNote]);
     expect(strings.length).toBeGreaterThan(25);
     for (const s of strings) {
       expect(s, s).not.toMatch(GENDERED);
@@ -292,15 +294,34 @@ describe("gender-neutral Hebrew", () => {
     for (const k of Object.keys(fe)) expect(ph(fh[k]), k).toEqual(ph(fe[k]));
   });
 
-  it("the privacy page and consent mention Gemini and that chats aren't saved", async () => {
+  it("the privacy page and consent say honestly where chats are kept, and for how long", async () => {
     const [en, he] = await Promise.all([loadMessages("en"), loadMessages("he")]);
     expect(en.Privacy.advisorBody).toMatch(/Google \(Gemini\)/);
-    expect(en.Privacy.advisorBody).toMatch(/We don't save the conversation/);
     expect(en.Privacy.advisorBody).toMatch(/no name or contact details/);
+    expect(en.Privacy.advisorBody).toMatch(/stays only in this browser/);
+    expect(en.Privacy.advisorBody).toMatch(/12 months/);
     expect(he.Privacy.advisorBody).toMatch(/Gemini/);
-    expect(he.Privacy.advisorBody).toMatch(/אנחנו לא שומרים את השיחה/);
-    expect(en.Pilot.neverAdvisor).toMatch(/Gemini/);
-    expect(he.Pilot.neverAdvisor).toMatch(/Gemini/);
-    expect(en.Advisor.notice).toMatch(/We don't save the conversation/);
+    expect(he.Privacy.advisorBody).toMatch(/12 חודשים/);
+    // The old "we don't save it" promise is gone everywhere: it's no longer true for pilot participants.
+    for (const m of [en, he]) {
+      const all = JSON.stringify(m);
+      expect(all).not.toMatch(/We don't save the conversation|אנחנו לא שומרים את השיחה/);
+      expect((m.Pilot as Record<string, unknown>).neverAdvisor).toBeUndefined();
+      expect((m.Advisor as Record<string, unknown>).notice).toBeUndefined();
+    }
+    expect(en.Pilot.storeAdvisor).toMatch(/Element Advisor/);
+    expect(en.Advisor.noticePrivate).toMatch(/only in this browser/);
+    expect(en.Advisor.noticePilot).toMatch(/12 months/);
+    expect(he.Advisor.noticePilot).toMatch(/12 חודשים/);
+  });
+
+  it("en and he restore copy have the same keys and placeholders", async () => {
+    const [en, he] = await Promise.all([loadMessages("en"), loadMessages("he")]);
+    const flat = (o: Record<string, unknown>, p = ""): Record<string, string> =>
+      Object.entries(o).reduce((acc, [k, v]) => (typeof v === "string" ? { ...acc, [p + k]: v } : { ...acc, ...flat(v as Record<string, unknown>, `${p}${k}.`) }), {});
+    const [fe, fh] = [flat(en.Restore), flat(he.Restore)];
+    expect(Object.keys(fh).sort()).toEqual(Object.keys(fe).sort());
+    const ph = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
+    for (const k of Object.keys(fe)) expect(ph(fh[k]), k).toEqual(ph(fe[k]));
   });
 });

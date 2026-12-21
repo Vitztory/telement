@@ -19,6 +19,8 @@ vi.mock("@/i18n/navigation", () => ({
 import { AdvisorChat } from "@/components/discover/AdvisorChat";
 import { userActions } from "@/state/userStore";
 import { resetPilotClientForTests } from "@/state/pilotStore";
+import { ADVISOR_KEY } from "@/state/advisorStore";
+import { CONSENT_VERSION } from "@/services/pilot/constants";
 import { profileRepository } from "@/services/storage";
 
 type Msgs = Awaited<ReturnType<typeof loadMessages>>;
@@ -40,7 +42,7 @@ const fullAnswers = () => {
   return answers;
 };
 
-type Call = { url: string; body: { locale: string; adult: boolean; messages: { role: string; text: string }[]; context: Record<string, unknown> } };
+type Call = { url: string; body: { locale: string; adult: boolean; messages: { role: string; text: string }[]; context: Record<string, unknown>; action?: string } };
 let calls: Call[];
 let respond: (c: Call) => { status: number; body: unknown };
 beforeEach(() => {
@@ -50,7 +52,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
-      const c: Call = { url, body: JSON.parse(String(init.body)) };
+      const c: Call = { url, body: init.body ? JSON.parse(String(init.body)) : null };
       calls.push(c);
       const r = respond(c);
       return new Response(JSON.stringify(r.body), { status: r.status, headers: { "content-type": "application/json" } });
@@ -154,8 +156,96 @@ describe("AdvisorChat", () => {
     expect(he.Advisor.title).toBe("שיחה עם יועץ האלמנט");
     for (const c of ["accurate", "surprising", "noTime"] as const) expect(screen.getByRole("button", { name: he.Advisor.chips[c] })).toBeTruthy();
     expect(screen.getByText(he.Advisor.piiReminder)).toBeTruthy();
-    expect(screen.getByText(he.Advisor.notice, { exact: false })).toBeTruthy();
+    expect(screen.getByText(he.Advisor.noticePrivate, { exact: false })).toBeTruthy();
     // Bubbles use dir="auto" so mixed Hebrew/English text renders in the right direction.
     expect(log().querySelector("p")?.getAttribute("dir")).toBe("auto");
   });
+
+  it("Hebrew: pilot participants see that the chat is also kept on our server", () => {
+    localStorage.setItem("element-compass:pilot", JSON.stringify({ status: "joined", consentVersion: CONSENT_VERSION }));
+    resetPilotClientForTests({ enabled: true });
+    renderChat("he");
+    expect(screen.getByText(he.Advisor.noticePilot, { exact: false })).toBeTruthy();
+    expect(screen.queryByText(he.Advisor.noticePrivate, { exact: false })).toBeNull();
+  });
 });
+
+describe("AdvisorChat: continuing a chat", () => {
+  const advisorCalls = () => calls.filter((c) => c.url === "/api/pilot/advisor");
+
+  it("saves each exchange in this browser, and offers to continue it next time without touching the map", async () => {
+    const first = renderChat();
+    fireEvent.click(screen.getByLabelText(en.Advisor.adult));
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.chips.accurate }));
+    await screen.findByText("Reply 1");
+    const saved = JSON.parse(localStorage.getItem(ADVISOR_KEY) ?? "null");
+    expect(saved.messages.map((m: { text: string }) => m.text)).toEqual([en.Advisor.chips.accurate, "Reply 1"]);
+    first.unmount();
+
+    const before = profileRepository.load();
+    renderChat();
+    expect(screen.getByRole("heading", { name: en.Advisor.resumeTitle })).toBeTruthy();
+    expect(screen.queryByLabelText(en.Advisor.inputLabel)).toBeNull(); // nothing to type until a choice is made
+    expect(screen.getByText(en.Advisor.resumeNote)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.resumeContinue }));
+    expect(screen.getByText("Reply 1")).toBeTruthy();
+    expect(screen.getByLabelText("1 of 6 messages used")).toBeTruthy();
+    expect((screen.getByLabelText(en.Advisor.adult) as HTMLInputElement).checked).toBe(true);
+
+    const input = screen.getByLabelText(en.Advisor.inputLabel);
+    fireEvent.change(input, { target: { value: "more" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await screen.findByText("Reply 2");
+    expect(advisorCalls().at(-1)?.body.messages.map((m) => m.text).slice(1)).toEqual([en.Advisor.chips.accurate, "Reply 1", "more"]);
+    expect(profileRepository.load()?.answers).toEqual(before?.answers);
+  });
+
+  it("start new: clears the saved chat, keeps the answers and the plan", async () => {
+    localStorage.setItem(ADVISOR_KEY, JSON.stringify({ v: 1, opening: "Old opening", messages: [{ role: "user", text: "old q" }, { role: "advisor", text: "old a" }], suggestion: null, updatedAt: "2026-12-01T10:00:00.000Z" }));
+    renderChat();
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.resumeNew }));
+    await screen.findByLabelText(en.Advisor.inputLabel);
+    expect(localStorage.getItem(ADVISOR_KEY)).toBeNull();
+    expect(screen.queryByText("old a")).toBeNull();
+    expect(log().textContent).not.toMatch(/Old opening/);
+    expect(screen.getByLabelText("0 of 6 messages used")).toBeTruthy();
+    expect(calls.filter((c) => c.url === "/api/pilot/advisor/conversation")).toHaveLength(0); // not in the pilot: nothing to close on a server
+  });
+
+  it("pilot participants continue the server copy; start new closes it on the server", async () => {
+    localStorage.setItem("element-compass:pilot", JSON.stringify({ status: "joined", consentVersion: CONSENT_VERSION }));
+    resetPilotClientForTests({ enabled: true });
+    respond = (c) =>
+      c.url === "/api/pilot/advisor/conversation" && !c.body
+        ? {
+            status: 200,
+            body: {
+              status: "ok",
+              stored: true,
+              conversation: { id: "c1", turnCount: 1, suggestedExperimentId: null, updatedAt: "2026-12-19T09:00:00.000Z", messages: [{ role: "advisor", text: "Server opening" }, { role: "user", text: "from my phone" }, { role: "advisor", text: "server reply" }] },
+            },
+          }
+        : { status: 200, body: { status: "ok", stored: true } };
+    renderChat();
+    fireEvent.click(await screen.findByRole("button", { name: en.Advisor.resumeContinue }));
+    expect(log().textContent).toMatch(/Server opening/);
+    expect(screen.getByText("server reply")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.resumeNew }));
+    await screen.findByLabelText("0 of 6 messages used");
+    expect(calls.some((c) => c.url === "/api/pilot/advisor/conversation" && c.body?.action === "new")).toBe(true);
+  });
+
+  it("a refused new chat (daily limit) shows a clear message and keeps the current one", async () => {
+    localStorage.setItem("element-compass:pilot", JSON.stringify({ status: "joined", consentVersion: CONSENT_VERSION }));
+    resetPilotClientForTests({ enabled: true });
+    localStorage.setItem(ADVISOR_KEY, JSON.stringify({ v: 1, opening: "Old", messages: [{ role: "user", text: "q" }, { role: "advisor", text: "a" }], suggestion: null, updatedAt: "2026-12-01T10:00:00.000Z" }));
+    respond = (c) => (c.body?.action === "new" ? { status: 429, body: { status: "rateLimited" } } : { status: 200, body: { status: "ok", stored: true, conversation: null } });
+    renderChat();
+    fireEvent.click(screen.getByRole("button", { name: en.Advisor.resumeNew }));
+    await screen.findByText(en.Advisor.errors.newLimit);
+    expect(screen.getByRole("button", { name: en.Advisor.resumeContinue })).toBeTruthy();
+    expect(localStorage.getItem(ADVISOR_KEY)).not.toBeNull();
+  });
+});
+

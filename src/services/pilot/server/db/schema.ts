@@ -134,4 +134,90 @@ export const pilotFeedback = pgTable(
   ],
 );
 
-export const pilotSchema = { participants, sessions, journeyEvents, experiments, deletions, pilotFeedback };
+/**
+ * Element Advisor chats, stored only for pilot participants who accepted the consent text that covers
+ * them (see ADVISOR_STORAGE_SINCE). At most one "active" conversation per participant; "Start a new chat"
+ * archives it. Deleted with the participant.
+ */
+export const advisorConversations = pgTable(
+  "advisor_conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    sessionId: uuid("session_id").references(() => sessions.id, { onDelete: "set null" }),
+    locale: text("locale").notNull(),
+    status: text("status").notNull().default("active"),
+    turnCount: smallint("turn_count").notNull().default(0),
+    suggestedExperimentId: text("suggested_experiment_id"),
+    promptVersion: text("prompt_version").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("advisor_conversations_participant_idx").on(t.participantId),
+    uniqueIndex("advisor_conversations_one_active_idx").on(t.participantId).where(sql`${t.status} = 'active'`),
+    check("advisor_conversations_status_check", sql`${t.status} IN ('active', 'archived')`),
+    check("advisor_conversations_locale_check", sql`${t.locale} IN ('he', 'en')`),
+    check("advisor_conversations_turns_check", sql`${t.turnCount} BETWEEN 0 AND 6`),
+  ],
+);
+
+/** One row per chat message. `text` is what Gemini received: emails, phone numbers and the first name already removed. */
+export const advisorMessages = pgTable(
+  "advisor_messages",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => advisorConversations.id, { onDelete: "cascade" }),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    role: text("role").notNull(),
+    text: text("text").notNull(),
+    experimentId: text("experiment_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("advisor_messages_conversation_idx").on(t.conversationId),
+    index("advisor_messages_participant_idx").on(t.participantId),
+    check("advisor_messages_role_check", sql`${t.role} IN ('user', 'advisor')`),
+    check("advisor_messages_text_check", sql`char_length(${t.text}) BETWEEN 1 AND 900`),
+  ],
+);
+
+/** Extra devices a participant signed in on with a restore link (the first device uses participants.token_hash). */
+export const deviceTokens = pgTable(
+  "device_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    /** sha256 of the random token in that device's httpOnly cookie. */
+    tokenHash: text("token_hash").notNull(),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("device_tokens_token_hash_idx").on(t.tokenHash), index("device_tokens_participant_idx").on(t.participantId)],
+);
+
+/** One-time sign-in links ("restore on another device"). Only the token's hash is stored; valid for 15 minutes, single use. */
+export const restoreTokens = pgTable(
+  "restore_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    participantId: uuid("participant_id")
+      .notNull()
+      .references(() => participants.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    expiresAt: ts("expires_at").notNull(),
+    usedAt: ts("used_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("restore_tokens_token_hash_idx").on(t.tokenHash), index("restore_tokens_participant_idx").on(t.participantId)],
+);
+
+export const pilotSchema = { participants, sessions, journeyEvents, experiments, deletions, pilotFeedback, advisorConversations, advisorMessages, deviceTokens, restoreTokens };

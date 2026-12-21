@@ -2,12 +2,14 @@ import { NextResponse } from "next/server";
 import { getPilotStore } from "@/services/pilot/server/store";
 import { clientKey, isAdminRequest } from "@/services/pilot/server/auth";
 import { exportLimiter } from "@/services/pilot/server/limits";
-import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
+import { ADVISOR_COLUMNS, FEEDBACK_COLUMNS, advisorRows, SESSION_COLUMNS, feedbackRows, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
 
 /**
  * Admin export (admin session required):
  * - `?format=json`: every table, feedback included, plus a summary;
- * - `?format=csv`: one row per session; `?format=csv&dataset=feedback`: one row per feedback submission.
+ * - `?format=csv`: one row per session; `?format=csv&dataset=feedback`: one row per feedback submission;
+ *   `?format=csv&dataset=advisor`: one row per (redacted) advisor message.
+ * Token hashes (pilot cookies, devices, sign-in links) are never exported.
  */
 export async function GET(request: Request) {
   const noStore = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
@@ -25,7 +27,13 @@ export async function GET(request: Request) {
       headers: { ...noStore, "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-${stamp}.json"` },
     });
   }
-  if (new URL(request.url).searchParams.get("dataset") === "feedback") {
+  const dataset = new URL(request.url).searchParams.get("dataset");
+  if (dataset === "advisor") {
+    return new NextResponse(toCsv(advisorRows(data), ADVISOR_COLUMNS), {
+      headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-advisor-${stamp}.csv"` },
+    });
+  }
+  if (dataset === "feedback") {
     return new NextResponse(toCsv(feedbackRows(data), FEEDBACK_COLUMNS), {
       headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-feedback-${stamp}.csv"` },
     });

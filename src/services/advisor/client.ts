@@ -50,3 +50,33 @@ export async function askAdvisor(locale: string, messages: AdvisorMessage[], con
     return { status: "invalid", httpOk: false };
   }
 }
+
+export type SavedConversation = { id: string; turnCount: number; suggestedExperimentId: string | null; updatedAt: string; messages: AdvisorMessage[] };
+
+/** The chat saved on our server (pilot participants whose consent covers it), or null. */
+export async function loadSavedConversation(): Promise<SavedConversation | null> {
+  try {
+    const res = await fetch("/api/pilot/advisor/conversation", { cache: "no-store" });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { stored?: boolean; conversation?: SavedConversation | null };
+    return data.stored && data.conversation ? data.conversation : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Closes the saved chat (if any) so the next message starts a new one. The map and the plan aren't touched. */
+export async function startNewConversation(): Promise<"ok" | "rateLimited" | "error"> {
+  try {
+    const res = await fetch("/api/pilot/advisor/conversation", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "new" }),
+    });
+    if (res.status === 429) return "rateLimited";
+    // A server without a pilot (404/503) has nothing to close: the chat lived only in this browser.
+    return res.ok || res.status === 404 || res.status === 503 ? "ok" : "error";
+  } catch {
+    return "error";
+  }
+}

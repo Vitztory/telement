@@ -214,7 +214,9 @@ and tailored steps for 1–2 curated experiments (Experiments). It never scores,
 and turns the results into one small 7–14 day experiment in a short conversation.
 
 - **Opt-in, 18+**: the opening reflection and quick replies are local; nothing is sent until the person ticks "I'm 18 or older"
-  and sends a message. The chat lives only in component memory and is never stored (neither in the browser nor on our server).
+  and sends a message. The chat is saved in this browser (`element-compass:advisor`, `src/state/advisorStore.ts`); for pilot
+  participants under the current consent it is also saved on our server (see "Advisor chats and sign-in links" below).
+  On return, a bar offers **Continue the conversation** or **Start a new conversation**; neither touches the map or the plan.
 - **Route**: `POST /api/pilot/advisor` (`src/app/api/pilot/advisor/route.ts`): same-origin check, body cap, Zod schema
   (`src/services/advisor/schema.ts`), max **6 user messages** per conversation, **500 characters** per message,
   control/bidi-override characters removed, and rate limits per pilot participant or IP plus a global cap (`src/services/pilot/server/limits.ts`).
@@ -276,6 +278,23 @@ When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, n
 - "Delete my data" removes a participant's feedback (cascade); retention deletes all feedback older than 12 months.
 - Admin: a Feedback tile, ratings and "Latest feedback". Export: `?format=csv&dataset=feedback` (one row per submission, with the first name when linked); the JSON export includes a `feedback` array and feedback counts in `summary`.
 
+**Advisor chats and sign-in links** (`drizzle/0003_advisor_restore.sql`)
+- `advisor_conversations` / `advisor_messages`: stored only when the participant's `consent_version` is at least
+  `ADVISOR_STORAGE_SINCE` (`src/services/pilot/constants.ts`). Text is stored **after** redaction (emails, phones, first name).
+  One active conversation per participant; for stored chats the history and turn count come from the database, not the browser.
+  `GET /api/pilot/advisor/conversation` loads it; `POST {action:"new"}` archives it (limited to 5 a day).
+- Participants who joined under the older consent text see the consent screen once more (with a short note); confirming updates
+  the same participant (`POST /api/pilot/join` with their cookie), so nothing is lost.
+- **Restore on another device**: `POST /api/pilot/restore/request {email, locale}` always answers the same way, and emails a
+  one-time link to `APP_URL/<locale>/restore#t=<token>` (never built from the request's Host). The token is in the fragment,
+  hashed in `restore_tokens`, valid for 15 minutes and usable once; `/restore` posts it to `/api/pilot/restore/verify` only after
+  a button press (so email scanners can't use it up). This device then gets its own cookie (`device_tokens`), and
+  `GET /api/pilot/restore` returns the current map, hunches, real-world check and plan. Needs `RESEND_API_KEY`, `EMAIL_FROM` and
+  `APP_URL`; without them the option doesn't show. Participants who left only WhatsApp can't restore yet.
+- Retention: chats go with the participant (12 months, or "Delete my data"); used and expired sign-in tokens are purged daily.
+- Admin: Advisor tiles, a per-participant page (`/admin/p/<id>`: contact, current map, plan, chats) and
+  `/api/admin/export?format=csv&dataset=advisor` (one row per message). Token hashes are never exported.
+
 **Security**
 - Strict Zod schemas for every route (`src/services/pilot/schema.ts`, `events.ts`): only whitelisted IDs from our content, no free text except name/phone/email, no extra fields, size caps (2 KB join, 64 KB sync).
 - Same-origin checks on writes; in-memory rate limits per IP or participant (join, sync, contact, delete, admin login, export).
@@ -287,8 +306,8 @@ When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, n
 
 **Setup**
 1. Create a Supabase project in an **EU region**. Copy the **Transaction pooler** connection string (Connect → ORMs/URI) into `DATABASE_URL`.
-2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql`, `drizzle/0001_pilot_security.sql` and `drizzle/0002_pilot_feedback.sql` (in that order) into the Supabase SQL editor.
+2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql`, `drizzle/0001_pilot_security.sql`, `drizzle/0002_pilot_feedback.sql` and `drizzle/0003_advisor_restore.sql` (in that order) into the Supabase SQL editor.
 3. Set `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `CRON_SECRET` and optionally `PRIVACY_CONTACT_EMAIL` in Vercel (server-side env vars), then redeploy.
 4. If you change what's stored or the consent text, bump `CONSENT_VERSION` in `src/services/pilot/constants.ts` (participants are asked again) and update `/privacy` (`Privacy` in `messages/*/ui.json`).
 
-Tests (`tests/pilot.test.ts`) run the real migrations on an in-memory Postgres (PGlite) and cover consent, sync, contact, deletion cascades, retention, admin sign-in and export; `tests/pilot.client.test.tsx` covers the consent and contact screens and what the browser sends.
+Tests (`tests/pilot.test.ts`) run the real migrations on an in-memory Postgres (PGlite) and cover consent, sync, contact, deletion cascades, retention, admin sign-in and export (`tests/pilot.restore.test.ts`: re-consent, stored chats, sign-in links, advisor export); `tests/pilot.client.test.tsx` covers the consent and contact screens and what the browser sends.

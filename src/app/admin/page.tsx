@@ -4,6 +4,7 @@ import { getPilotStore } from "@/services/pilot/server/store";
 import { feedbackRows, sessionRows, summary } from "@/services/pilot/server/export";
 import { ADMIN_COOKIE, RETENTION_DAYS } from "@/services/pilot/constants";
 import { AdminLogin, AdminLogout } from "./AdminLogin";
+import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,9 @@ export default async function AdminPage() {
     ["Feedback", stats.feedback],
     ["Feedback ratings: spot on / close / didn't fit", `${stats.feedbackRatings.spotOn} / ${stats.feedbackRatings.close} / ${stats.feedbackRatings.notMe}`],
     ["Feedback from pilot participants", `${stats.feedbackLinked} of ${stats.feedback}`],
+    ["Advisor chats (participants)", `${stats.advisorConversations} (${stats.advisorParticipants})`],
+    ["Advisor messages", stats.advisorMessages],
+    ["Advisor suggestions: adopted / made", `${stats.advisorAdopted} / ${stats.advisorSuggested}`],
   ];
   const link = "inline-flex min-h-9 items-center rounded-full bg-brand px-4 text-sm font-semibold text-on-brand";
 
@@ -66,6 +70,9 @@ export default async function AdminPage() {
           </a>
           <a className={link} href="/api/admin/export?format=csv&dataset=feedback" download>
             Export feedback CSV
+          </a>
+          <a className={link} href="/api/admin/export?format=csv&dataset=advisor" download>
+            Export advisor CSV
           </a>
           <AdminLogout />
         </div>
@@ -133,6 +140,9 @@ export default async function AdminPage() {
           <table className="min-w-full text-left text-xs">
             <thead className="bg-sunken">
               <tr>
+                <th scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">
+                  participant
+                </th>
                 {COLUMNS.map((c) => (
                   <th key={c} scope="col" className="whitespace-nowrap px-3 py-2 font-semibold">
                     {c.replace(/_/g, " ")}
@@ -143,6 +153,11 @@ export default async function AdminPage() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.session_id} className="border-t border-line align-top">
+                  <td className="px-3 py-2">
+                    <Link href={`/admin/p/${r.participant_id}`} className="font-semibold text-brand underline underline-offset-2">
+                      Open<span className="sr-only"> participant {r.first_name || r.participant_id.slice(0, 8)}</span>
+                    </Link>
+                  </td>
                   {COLUMNS.map((c) => (
                     <td key={c} className="max-w-[16rem] px-3 py-2" dir="auto">
                       {String(r[c] ?? "")}

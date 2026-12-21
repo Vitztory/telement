@@ -79,7 +79,7 @@ const at = () => new Date().toISOString();
 describe("pilot off (no database configured)", () => {
   it("reports disabled and refuses writes", async () => {
     setPilotStoreForTests(null);
-    expect(await (await statusRoute.GET(req("/api/pilot", { method: "GET" }))).json()).toEqual({ enabled: false, joined: false, contact: false });
+    expect(await (await statusRoute.GET(req("/api/pilot", { method: "GET" }))).json()).toEqual({ enabled: false, joined: false, contact: false, restore: false });
     expect((await joinRoute.POST(req("/api/pilot/join", { body: validJoin }))).status).toBe(503);
     expect((await syncRoute.POST(req("/api/pilot/sync", { body: { answers: {}, events: [] } }))).status).toBe(503);
   });
@@ -133,7 +133,7 @@ describe("join: explicit consent, adults only", () => {
 
   it("status reflects the cookie", async () => {
     const cookie = await join();
-    expect(await (await statusRoute.GET(req("/api/pilot", { method: "GET", cookie }))).json()).toEqual({ enabled: true, joined: true, contact: false });
+    expect(await (await statusRoute.GET(req("/api/pilot", { method: "GET", cookie }))).json()).toEqual({ enabled: true, joined: true, contact: false, consentCurrent: true, restore: false });
     expect(await (await statusRoute.GET(req("/api/pilot", { method: "GET", cookie: "ec_pilot=not-a-real-token-at-all-123" }))).json()).toMatchObject({ joined: false });
   });
 });

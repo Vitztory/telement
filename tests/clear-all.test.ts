@@ -26,7 +26,7 @@ describe('"Clear all data" deletes everything the app stores', () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it("removes answers, experiments, AI text, ticked steps and the reveal flag", async () => {
+  it("removes answers, experiments, AI text, ticked steps, the reveal flag and the advisor chat", async () => {
     const { userActions } = await import("@/state/userStore");
     const { REVEAL_SEEN_KEY } = await import("@/state/uiStore");
 
@@ -36,6 +36,7 @@ describe('"Clear all data" deletes everything the app stores', () => {
     storage.setItem("element-compass:ai:abc123", JSON.stringify({ savedAt: 1, insights: {} })); // AI text
     storage.setItem("element-compass:ui:steps", JSON.stringify({ careVolunteer: [1, 2] })); // ticked steps
     storage.setItem(REVEAL_SEEN_KEY, "1"); // reveal seen
+    storage.setItem("element-compass:advisor", JSON.stringify({ v: 1, opening: "o", messages: [], suggestion: null, updatedAt: "" })); // advisor chat
     expect(storage.keys().length).toBeGreaterThanOrEqual(4);
 
     userActions.clearAll();

@@ -66,6 +66,9 @@ export type AdvisorResponse = {
   /** A catalog experiment the reply suggests adopting (always one of the IDs the browser sent). */
   experimentId?: string | null;
   turnsLeft?: number;
+  /** True when the exchange was saved on our server (pilot participants whose consent covers chats). */
+  stored?: boolean;
+  conversationId?: string;
 };
 
 /** NFC, no control or bidi-override characters (line breaks kept), trimmed, at most one blank line in a row. */

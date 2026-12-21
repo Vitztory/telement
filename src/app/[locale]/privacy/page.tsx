@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Container } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { PrivacyDelete } from "@/components/pilot/PrivacyDelete";
-import { CONSENT_VERSION } from "@/services/pilot/constants";
+import { CONSENT_DATE } from "@/services/pilot/constants";
 import { isValidEmail } from "@/services/report/schema";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/privacy">): Promise<Metadata> {
@@ -29,7 +29,7 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
   setRequestLocale(locale);
   const t = useTranslations("Privacy");
   const contact = process.env.PRIVACY_CONTACT_EMAIL?.trim();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(`${CONSENT_VERSION}T12:00:00Z`));
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(`${CONSENT_DATE}T12:00:00Z`));
   const p = "leading-relaxed text-ink-soft";
   const list = "list-disc space-y-1.5 ps-5 leading-relaxed text-ink-soft";
 
@@ -53,6 +53,7 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("pilotContact")}</li>
           <li>{t("pilotCookie")}</li>
           <li>{t("pilotFeedback")}</li>
+          <li>{t("pilotAdvisor")}</li>
         </ul>
       </Section>
 
@@ -66,7 +67,6 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
           <li>{t("neverIp")}</li>
           <li>{t("neverReport")}</li>
           <li>{t("neverTracking")}</li>
-          <li>{t("neverAdvisor")}</li>
         </ul>
       </Section>
 
@@ -92,6 +92,10 @@ export default function Page({ params }: PageProps<"/[locale]/privacy">) {
 
       <Section title={t("advisorTitle")}>
         <p className={p}>{t("advisorBody")}</p>
+      </Section>
+
+      <Section title={t("restoreTitle")}>
+        <p className={p}>{t("restoreBody")}</p>
       </Section>
 
       <section id="delete" className="space-y-3 rounded-card border border-line bg-card p-5 shadow-soft">

@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui";
-import { pilotActions } from "@/state/pilotStore";
+import { pilotActions, usePilot } from "@/state/pilotStore";
+import { RestoreRequest } from "./RestoreRequest";
 
 /**
  * Shown once before Discover, only while the pilot is running. Two equal choices:
@@ -18,6 +19,7 @@ export function PilotConsent() {
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const { restore, reconsent } = usePilot();
 
   const join = async () => {
     setBusy(true);
@@ -37,6 +39,7 @@ export function PilotConsent() {
           {t("consentTitle")}
         </h1>
         <p className="mt-3 text-lg leading-relaxed">{t("consentBody")}</p>
+        {reconsent && <p className="mt-3 rounded-2xl bg-brand-soft/60 px-4 py-3 text-sm font-medium text-ink">{t("reconsentNote")}</p>}
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="rounded-2xl bg-sunken p-4">
@@ -46,6 +49,7 @@ export function PilotConsent() {
               <li>{t("storeJourney")}</li>
               <li>{t("storeContact")}</li>
               <li>{t("storeFeedback")}</li>
+              <li>{t("storeAdvisor")}</li>
             </ul>
           </div>
           <div className="rounded-2xl bg-sunken p-4">
@@ -54,12 +58,11 @@ export function PilotConsent() {
               <li>{t("neverNotes")}</li>
               <li>{t("neverDevice")}</li>
               <li>{t("neverAds")}</li>
-              <li>{t("neverAdvisor")}</li>
             </ul>
           </div>
         </div>
         <p className="mt-4 text-sm text-ink-soft">
-          {t("keep")}{" "}
+          {t("keep")} {t("restoreNote")}{" "}
           <Link href="/privacy" className="font-semibold text-brand underline underline-offset-4">
             {t("privacyLink")}
           </Link>
@@ -88,6 +91,7 @@ export function PilotConsent() {
         <p role="status" className="mt-2 min-h-5 text-sm font-medium text-danger">
           {error ? t("joinError") : ""}
         </p>
+        {restore && !reconsent && <RestoreRequest collapsible className="mt-4 border-t border-line pt-4" />}
       </div>
     </section>
   );

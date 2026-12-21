@@ -2,6 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { profileRepository } from "@/services/storage";
+import type { ExperimentEntry, HypothesisRecord, BeatStatus, AnswerMap } from "@/domain";
 import { CONSENT_VERSION, SYNC_MAX_EVENTS, type FeedbackRating } from "@/services/pilot/constants";
 import type { JourneyEvent, TimedJourneyEvent } from "@/services/pilot/events";
 import type { PilotStatusResponse } from "@/services/pilot/schema";
@@ -14,7 +15,11 @@ import type { PilotStatusResponse } from "@/services/pilot/schema";
  */
 
 export type PilotChoice = { status: "joined" | "private"; consentVersion?: string; contact?: boolean };
-export type PilotView = { enabled: boolean | null; choice: PilotChoice | null };
+/**
+ * restore: the server can email sign-in links; reconsent: this device joined under an older consent text and is
+ * being asked again (PilotConsent shows a short note).
+ */
+export type PilotView = { enabled: boolean | null; choice: PilotChoice | null; restore: boolean; reconsent: boolean };
 
 const CHOICE_KEY = "element-compass:pilot";
 const QUEUE_KEY = "element-compass:pilot:queue";
@@ -23,7 +28,9 @@ const BATCH = 100;
 
 let enabled: boolean | null = null; // null until the server answered
 let choice: PilotChoice | null | undefined;
-let view: PilotView = { enabled: null, choice: null };
+let restore = false;
+let reconsent = false;
+let view: PilotView = { enabled: null, choice: null, restore: false, reconsent: false };
 let statusRequested = false;
 const listeners = new Set<() => void>();
 
@@ -49,6 +56,7 @@ function getChoice(): PilotChoice | null {
     const c = readJson<PilotChoice>(CHOICE_KEY);
     // A joined choice under an older consent text must be asked again.
     choice = c && (c.status === "private" || (c.status === "joined" && c.consentVersion === CONSENT_VERSION)) ? c : null;
+    reconsent = Boolean(c && c.status === "joined" && c.consentVersion !== CONSENT_VERSION);
   }
   return choice;
 }
@@ -58,9 +66,14 @@ function setChoice(next: PilotChoice | null) {
   if (!next || next.status !== "joined") writeJson(QUEUE_KEY, null);
   publish();
 }
-function publish() {
+function currentView(): PilotView {
   const c = getChoice();
-  if (view.enabled !== enabled || view.choice !== c) view = { enabled, choice: c };
+  const r = reconsent && c === null;
+  if (view.enabled !== enabled || view.choice !== c || view.restore !== restore || view.reconsent !== r) view = { enabled, choice: c, restore, reconsent: r };
+  return view;
+}
+function publish() {
+  currentView();
   listeners.forEach((l) => l());
 }
 
@@ -73,6 +86,7 @@ async function loadStatus() {
     const res = await fetch("/api/pilot", { cache: "no-store" });
     const s = (await res.json()) as PilotStatusResponse;
     enabled = Boolean(s.enabled);
+    restore = Boolean(s.enabled && s.restore);
     const c = getChoice();
     if (enabled && c?.status === "joined") {
       // The server no longer knows this device (deleted, expired, cookie cleared): ask again.
@@ -100,12 +114,8 @@ function subscribe(listener: () => void) {
     window.removeEventListener("storage", onStorage);
   };
 }
-const getSnapshot = () => {
-  getChoice();
-  if (view.choice !== choice || view.enabled !== enabled) view = { enabled, choice: getChoice() };
-  return view;
-};
-const SERVER_VIEW: PilotView = { enabled: null, choice: null };
+const getSnapshot = () => currentView();
+const SERVER_VIEW: PilotView = { enabled: null, choice: null, restore: false, reconsent: false };
 
 export function usePilot(): PilotView {
   return useSyncExternalStore(subscribe, getSnapshot, () => SERVER_VIEW);
@@ -197,6 +207,24 @@ export type ContactResult = { status: "ok" } | { status: "invalid"; errors: stri
 
 export type FeedbackDraft = { clarityRating: FeedbackRating | null; whatWorked: string; whatMissed: string; oneChange: string; freeNote?: string };
 export type FeedbackResult = "ok" | "empty" | "tooLong" | "rateLimited" | "error";
+export type RestoreRequestResult = "ok" | "invalid" | "rateLimited" | "error";
+export type RestoreVerifyResult = "ok" | "expired" | "rateLimited" | "error";
+/** What GET /api/pilot/restore returns (see PilotStore.restoreData). */
+export type RestoredData = {
+  answers: AnswerMap;
+  hypotheses: HypothesisRecord[];
+  beat?: BeatStatus;
+  experiments: ExperimentEntry[];
+  regionId?: string;
+  contact: boolean;
+  consentVersion: string;
+};
+
+/** Set by the user store, so restoring can write the map into this browser without a circular import. */
+let applyRestored: ((d: RestoredData) => void) | null = null;
+export function onRestoredData(fn: (d: RestoredData) => void) {
+  applyRestored = fn;
+}
 
 export const pilotActions = {
   /** Explicit opt-in. Only called from the consent screen with both boxes ticked. */
@@ -205,12 +233,45 @@ export const pilotActions = {
     const r = await post("/api/pilot/join", { consent: true, adult: true, consentVersion: CONSENT_VERSION, locale, ...(regionId ? { regionId } : {}) }).catch(() => null);
     if (!r?.ok) return false;
     enabled = true;
-    setChoice({ status: "joined", consentVersion: CONSENT_VERSION, contact: false });
+    // Re-consent keeps the same participant (and their contact details, if any).
+    setChoice({ status: "joined", consentVersion: CONSENT_VERSION, contact: r.data.reconsented ? Boolean(r.data.contact) : false });
+    reconsent = false;
     await syncNow(); // answers given before joining (if any) are part of this session
     return true;
   },
   continuePrivately() {
+    reconsent = false;
     setChoice({ status: "private" });
+  },
+  /** "Email me a sign-in link". The server answers the same way whether or not the address is in the pilot. */
+  async requestRestore(email: string, locale: string): Promise<RestoreRequestResult> {
+    const r = await post("/api/pilot/restore/request", { email: email.trim(), locale: locale === "en" ? "en" : "he" }).catch(() => null);
+    if (!r) return "error";
+    if (r.ok) return "ok";
+    if (r.code === 400) return "invalid";
+    if (r.code === 429) return "rateLimited";
+    return "error";
+  },
+  /**
+   * Uses a sign-in link on this device, then loads the saved map and plan into this browser
+   * (replacing what is here). The advisor chat is loaded by the chat itself.
+   */
+  async verifyRestore(token: string): Promise<RestoreVerifyResult> {
+    const r = await post("/api/pilot/restore/verify", { token }).catch(() => null);
+    if (!r) return "error";
+    if (r.code === 429) return "rateLimited";
+    if (!r.ok) return r.code === 400 ? "expired" : "error";
+    const d = await fetch("/api/pilot/restore", { cache: "no-store" })
+      .then((res) => (res.ok ? (res.json() as Promise<{ data: RestoredData }>) : null))
+      .catch(() => null);
+    if (!d?.data) return "error";
+    applyRestored?.(d.data);
+    enabled = true;
+    // An older consent stays older: the consent screen asks again before anything else is sent.
+    setChoice({ status: "joined", consentVersion: d.data.consentVersion, contact: d.data.contact });
+    choice = undefined;
+    publish();
+    return "ok";
   },
   async saveContact(input: ContactInput): Promise<ContactResult> {
     const r = await post("/api/pilot/contact", input).catch(() => null);
@@ -252,12 +313,14 @@ export const pilotActions = {
 };
 
 /** For tests only. */
-export function resetPilotClientForTests(next: { enabled?: boolean | null } = {}) {
+export function resetPilotClientForTests(next: { enabled?: boolean | null; restore?: boolean } = {}) {
   if (timer) clearTimeout(timer);
   timer = undefined;
   inFlight = false;
   enabled = next.enabled ?? null;
   statusRequested = next.enabled !== undefined;
   choice = undefined;
-  view = { enabled: null, choice: null };
+  restore = next.restore ?? false;
+  reconsent = false;
+  view = { enabled: null, choice: null, restore: false, reconsent: false };
 }

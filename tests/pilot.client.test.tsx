@@ -17,6 +17,8 @@ vi.mock("@/i18n/navigation", () => ({
 
 import { PilotConsent } from "@/components/pilot/PilotConsent";
 import { PilotContact } from "@/components/pilot/PilotContact";
+import { RestoreScreen } from "@/components/pilot/RestoreScreen";
+import { profileRepository } from "@/services/storage";
 import { logPilotEvent, pilotActions, resetPilotClientForTests, syncNow, usePilot } from "@/state/pilotStore";
 import { userActions } from "@/state/userStore";
 
@@ -348,3 +350,78 @@ describe("feedback copy", () => {
       expect(text, String(bad)).not.toMatch(bad);
   });
 });
+
+describe("updated consent (advisor chats are now saved)", () => {
+  it("participants who joined under the older text are asked once, with a note; re-joining keeps them the same participant", async () => {
+    localStorage.setItem("element-compass:pilot", JSON.stringify({ status: "joined", consentVersion: "2026-12-10", contact: true }));
+    resetPilotClientForTests({ enabled: true });
+    respond = (c) => (c.url === "/api/pilot/join" ? { status: 200, body: { status: "ok", reconsented: true, contact: true } } : { status: 200, body: { status: "ok" } });
+    ui(<PilotConsent />);
+    const pilot = messages.Pilot as Record<string, string>;
+    expect(screen.getByText(pilot.reconsentNote)).toBeTruthy();
+    expect(screen.getByText(pilot.storeAdvisor)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("I'm 18 or older"));
+    fireEvent.click(screen.getByLabelText(/I agree that my data is saved/));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Join the pilot" })));
+    await waitFor(() => expect(JSON.parse(localStorage.getItem("element-compass:pilot")!)).toEqual({ status: "joined", consentVersion: CONSENT_VERSION, contact: true }));
+    expect(calls[0]).toMatchObject({ url: "/api/pilot/join", body: { consentVersion: CONSENT_VERSION } });
+  });
+});
+
+describe("restore on another device", () => {
+  const restore = (m: Record<string, unknown>) => m.Restore as Record<string, string> & { errors: Record<string, string> };
+  const TOKEN = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-ab";
+
+  it("the consent screen offers a sign-in link (collapsed) when the server can send one", async () => {
+    resetPilotClientForTests({ enabled: true, restore: true });
+    ui(<PilotConsent />);
+    const R = restore(messages);
+    const toggle = screen.getByRole("button", { name: R.requestToggle });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.change(screen.getByLabelText(R.emailLabel), { target: { value: "dana@example.com" } });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: R.send })));
+    await screen.findByText(R.sent.replace("{minutes}", "15"));
+    expect(calls.at(-1)).toMatchObject({ url: "/api/pilot/restore/request", method: "POST", body: { email: "dana@example.com", locale: "en" } });
+  });
+
+  it("the link page reads the token from the fragment, removes it, and sends nothing until the button is pressed", async () => {
+    window.history.replaceState(null, "", "/en/restore#t=" + TOKEN);
+    respond = (c) =>
+      c.url === "/api/pilot/restore"
+        ? { status: 200, body: { status: "ok", data: { answers: { energyCare: { kind: "energy", value: 5 } }, hypotheses: [], experiments: [{ experimentId: "careVolunteer", clusterId: "healthCare", status: "active", startedAt: "2026-12-01T10:00:00.000Z" }], contact: true, consentVersion: CONSENT_VERSION } } }
+        : { status: 200, body: { status: "ok" } };
+    ui(<RestoreScreen />);
+    const R = restore(messages);
+    await waitFor(() => expect(window.location.hash).toBe(""));
+    expect(calls).toEqual([]);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: R.continue })));
+    await screen.findByText(R.done);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["POST /api/pilot/restore/verify", "GET /api/pilot/restore"]);
+    expect(calls[0].body).toEqual({ token: TOKEN });
+    expect(profileRepository.load()?.answers).toEqual({ energyCare: { kind: "energy", value: 5 } });
+    expect(profileRepository.load()?.experiments.map((e) => e.experimentId)).toEqual(["careVolunteer"]);
+    expect(JSON.parse(localStorage.getItem("element-compass:pilot")!)).toMatchObject({ status: "joined", consentVersion: CONSENT_VERSION, contact: true });
+    expect(document.activeElement?.tagName).toBe("H1");
+  });
+
+  it("a used or expired link explains it and offers a new one", async () => {
+    window.history.replaceState(null, "", "/en/restore#t=" + TOKEN);
+    respond = () => ({ status: 400, body: { status: "invalid", reason: "expired" } });
+    ui(<RestoreScreen />);
+    const R = restore(messages);
+    await act(async () => fireEvent.click(await screen.findByRole("button", { name: R.continue })));
+    await screen.findByText(R.expired);
+    expect(screen.getByLabelText(R.emailLabel)).toBeTruthy();
+    expect(profileRepository.load()?.answers ?? {}).toEqual({});
+  });
+
+  it("without a token, says so and offers a new link", async () => {
+    window.history.replaceState(null, "", "/en/restore");
+    ui(<RestoreScreen />);
+    await screen.findByText(restore(messages).missing);
+    expect(screen.queryByRole("button", { name: restore(messages).continue })).toBeNull();
+  });
+});
+

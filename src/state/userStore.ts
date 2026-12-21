@@ -15,7 +15,8 @@ import { CONTENT } from "@/content";
 import { profileRepository, STORAGE_KEY } from "@/services/storage";
 import { clearCachedInsights } from "@/services/ai/client";
 import { clearUiPrefs } from "./uiStore";
-import { logPilotEvent } from "./pilotStore";
+import { logPilotEvent, onRestoredData } from "./pilotStore";
+import { clearLocalChat } from "./advisorStore";
 
 /**
  * Tiny client-side store for the user's progress.
@@ -146,15 +147,32 @@ export const userActions = {
     update(() => next);
   },
   /**
-   * "Clear this device": answers, experiments, check-ins, AI text and UI-only prefs (ticked steps, reveal seen).
+   * "Clear this device": answers, experiments, check-ins, the advisor chat, AI text and UI-only prefs (ticked steps, reveal seen).
    * Server data (pilot) is deleted separately, with "Delete my data from our server".
    */
   clearAll() {
     logPilotEvent({ type: "restart" });
     profileRepository.clear();
+    clearLocalChat();
     clearCachedInsights();
     clearUiPrefs();
     cache = createEmptyState();
     emit();
   },
 };
+
+/**
+ * A sign-in link restored the pilot data on this device: the saved map (answers, hunch reactions, real-world
+ * check) and the plan replace what is in this browser. Check-ins aren't restored (their notes are never sent).
+ */
+onRestoredData((d) => {
+  update((s) => ({
+    ...s,
+    answers: d.answers ?? {},
+    hypotheses: d.hypotheses?.length ? d.hypotheses : undefined,
+    beat: d.beat,
+    experiments: d.experiments ?? [],
+    ...(d.regionId ? { regionId: d.regionId } : {}),
+    updatedAt: new Date().toISOString(),
+  }));
+});

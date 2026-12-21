@@ -138,5 +138,9 @@ export function validateFeedback(input: z.infer<typeof FeedbackRequestSchema>): 
   return { ok: true, feedback: { locale: input.locale, clarityRating: input.clarityRating ?? null, ...texts } };
 }
 
-export type PilotStatusResponse = { enabled: boolean; joined: boolean; contact: boolean };
+/**
+ * enabled: the pilot runs on this server; joined: this device's cookie belongs to a participant;
+ * consentCurrent: that participant accepted the current consent text; restore: sign-in links can be emailed.
+ */
+export type PilotStatusResponse = { enabled: boolean; joined: boolean; contact: boolean; consentCurrent?: boolean; restore?: boolean };
 export type PilotWriteStatus = "ok" | "invalid" | "unauthorized" | "rateLimited" | "unavailable" | "underage" | "error";

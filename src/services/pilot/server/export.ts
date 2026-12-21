@@ -90,6 +90,47 @@ export function feedbackRows(data: Data) {
     }));
 }
 
+/** Advisor CSV columns, in order (kept in sync with `advisorRows`; a test checks it). One row per message. */
+export const ADVISOR_COLUMNS = [
+  "conversation_id", "participant_id", "first_name", "locale", "status", "conversation_started", "conversation_updated",
+  "turn_count", "suggested_experiment", "suggestion_adopted", "prompt_version", "message_index", "role", "text", "experiment_id", "message_at",
+] as const;
+
+/** Whether the participant added the suggested experiment to their plan (and hasn't dropped it). */
+function adopted(data: Data, participantId: string, experimentId: string | null) {
+  return Boolean(experimentId && data.experiments.some((x) => x.participantId === participantId && x.experimentId === experimentId && x.status !== "dropped"));
+}
+
+/** One row per advisor message, conversations newest first, messages in order. Redacted text only (that's all we store). */
+export function advisorRows(data: Data, participantId?: string) {
+  const people = new Map(data.participants.map((p) => [p.id, p]));
+  const byConversation = new Map<string, Data["advisorMessages"]>();
+  for (const m of data.advisorMessages) byConversation.set(m.conversationId, [...(byConversation.get(m.conversationId) ?? []), m]);
+  return [...data.advisorConversations]
+    .filter((c) => !participantId || c.participantId === participantId)
+    .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+    .flatMap((c) =>
+      (byConversation.get(c.id) ?? []).map((m, i) => ({
+        conversation_id: c.id,
+        participant_id: c.participantId,
+        first_name: people.get(c.participantId)?.firstName ?? "",
+        locale: c.locale,
+        status: c.status,
+        conversation_started: c.createdAt.toISOString(),
+        conversation_updated: c.updatedAt.toISOString(),
+        turn_count: c.turnCount,
+        suggested_experiment: c.suggestedExperimentId ?? "",
+        suggestion_adopted: adopted(data, c.participantId, c.suggestedExperimentId),
+        prompt_version: c.promptVersion,
+        message_index: i,
+        role: m.role,
+        text: m.text,
+        experiment_id: m.experimentId ?? "",
+        message_at: m.createdAt.toISOString(),
+      })),
+    );
+}
+
 /**
  * CSV for spreadsheets. Cells are quoted, and any cell starting with = + - @ (or a tab/CR) is prefixed
  * with ' so a spreadsheet never runs it as a formula (CSV injection).
@@ -129,5 +170,10 @@ export function summary(data: Data, deletions: number) {
     feedbackRatings: Object.fromEntries(
       (["spotOn", "close", "notMe"] as const).map((r) => [r, data.feedback.filter((f) => f.clarityRating === r).length]),
     ) as Record<"spotOn" | "close" | "notMe", number>,
+    advisorConversations: data.advisorConversations.length,
+    advisorParticipants: new Set(data.advisorConversations.map((c) => c.participantId)).size,
+    advisorMessages: data.advisorMessages.length,
+    advisorSuggested: data.advisorConversations.filter((c) => c.suggestedExperimentId).length,
+    advisorAdopted: data.advisorConversations.filter((c) => adopted(data, c.participantId, c.suggestedExperimentId)).length,
   };
 }

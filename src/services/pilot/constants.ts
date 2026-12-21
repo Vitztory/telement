@@ -2,7 +2,19 @@
  * Pilot ("join the pilot") settings shared by client and server. Change CONSENT_VERSION whenever
  * the consent wording or what we store changes, so every stored consent can be traced to its text.
  */
-export const CONSENT_VERSION = "2026-12-20";
+export const CONSENT_VERSION = "2026-12-20.2";
+/** The date part of CONSENT_VERSION ("Last updated" on /privacy). */
+export const CONSENT_DATE = CONSENT_VERSION.slice(0, 10);
+/**
+ * Advisor chats are stored on the server only for participants who accepted a consent text that covers them
+ * (this version or later; versions compare as strings, "YYYY-MM-DD" with an optional ".N").
+ */
+export const ADVISOR_STORAGE_SINCE = "2026-12-20.2";
+export const canStoreAdvisorChats = (consentVersion: string) => consentVersion >= ADVISOR_STORAGE_SINCE;
+/** One-time sign-in links ("restore on another device") expire after this many minutes. */
+export const RESTORE_TOKEN_MINUTES = 15;
+/** "Start a new chat" at most this many times a day per participant, so the 6-message limit can't be dodged. */
+export const ADVISOR_NEW_CHATS_PER_DAY = 5;
 /** Pilot data is deleted automatically after this many days (the privacy page says "12 months"). */
 export const RETENTION_DAYS = 365;
 /** Server storage is for adults only; younger people use the app privately in their browser. */
