@@ -157,8 +157,9 @@ describe("POST /api/send-report", () => {
     vi.stubEnv("RESEND_API_KEY", "re_test");
     vi.stubEnv("EMAIL_FROM", "Element Compass <report@example.org>");
     senderMock.sendReportEmail.mockReset().mockResolvedValue({ ok: true });
-    const { perIpLimiter, globalLimiter } = await import("@/services/report/server/limits");
+    const { perIpLimiter, perRecipientLimiter, globalLimiter } = await import("@/services/report/server/limits");
     perIpLimiter.reset();
+    perRecipientLimiter.reset();
     globalLimiter.reset();
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -206,9 +207,34 @@ describe("POST /api/send-report", () => {
 
   it("enforces a global hourly cap across all IPs", async () => {
     const results = [];
-    for (let i = 0; i < 52; i++) results.push((await call(good(), `198.51.100.${i}`)).status);
+    for (let i = 0; i < 52; i++) results.push((await call({ ...good(), email: `tester${i}@example.com` }, `198.51.100.${i}`)).status);
     expect(results.filter((s) => s === 200)).toHaveLength(50);
     expect(results.slice(50)).toEqual([429, 429]);
+  });
+
+  it("rate-limits per recipient (3 per 24 hours), whatever the IP and however the address is written", async () => {
+    const statuses = [];
+    for (const [i, email] of ["a.person@example.com", "A.Person@Example.com", " a.person@example.com ", "a.person@example.com"].entries()) {
+      statuses.push((await call({ ...good(), email }, `192.0.2.${i}`)).status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 429]);
+    expect((await call({ ...good(), email: "someone.else@example.com" }, "192.0.2.9")).status).toBe(200);
+  });
+
+  it("the recipient key can't be read back as the address", async () => {
+    const { recipientKey } = await import("@/services/report/server/limits");
+    const key = recipientKey("a.person@example.com");
+    expect(key).toBe(recipientKey(" A.Person@Example.com "));
+    expect(key).not.toMatch(/person|example/i);
+  });
+
+  it("uses the Hebrew subject and links back to telement.me when APP_URL isn't set", async () => {
+    vi.stubEnv("APP_URL", "");
+    await call({ ...good(), report: payload("he") });
+    const [msg] = senderMock.sendReportEmail.mock.calls[0];
+    expect(msg.subject).toBe("הסיכום שלך ממצפן האלמנט");
+    expect(msg.html).toContain('href="https://telement.me"');
+    expect(msg.text).toContain("https://telement.me");
   });
 
   it("maps provider failures to 'error' without crashing", async () => {

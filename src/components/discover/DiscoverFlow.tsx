@@ -28,6 +28,7 @@ import { HypothesisCheckpoint } from "./HypothesisCheckpoint";
 import { RealWorldBeat } from "./RealWorldBeat";
 import { FinishClimax } from "./FinishClimax";
 import { AdvisorChat } from "./AdvisorChat";
+import { EmailReport } from "@/components/profile/EmailReport";
 
 const byId = new Map(QUESTIONS.map((q) => [q.id, q]));
 const STEPS: JourneyStep[] = buildJourney(CHAPTERS);
@@ -66,6 +67,7 @@ function Flow({ state }: { state: UserState }) {
   const tp = useTranslations("Pilot");
   const t = useTranslations("Discover");
   const tj = useTranslations("Journey");
+  const tReport = useTranslations("Report");
   const step = steps[index];
   const analysis = useMemo(() => analyze(state, CONTENT), [state]);
 
@@ -173,6 +175,14 @@ function Flow({ state }: { state: UserState }) {
                   }
                 }}
               />
+              {/* Optional: the same summary as on the profile, by email or as a file. The address is never stored. */}
+              <section aria-labelledby="finish-email-title" className="mt-6 rounded-card border border-line bg-card p-5 shadow-soft sm:p-7">
+                <h2 id="finish-email-title" className="text-lg font-bold">
+                  {tReport("cardTitle")}
+                </h2>
+                <p className="mb-4 mt-1 text-sm text-ink-soft">{tReport("cardSub")}</p>
+                <EmailReport key={state.createdAt} analysis={analysis} />
+              </section>
               {/* Optional chat that turns the results into one small experiment (18+, never saved). */}
               {contactOutcome !== "underage" && <AdvisorChat analysis={analysis} state={state} />}
               {/* Quiet, optional pilot feedback under the results (only while the pilot runs). */}
@@ -195,6 +205,7 @@ function Flow({ state }: { state: UserState }) {
 
 function MapPanelHeader({ id }: { id?: string }) {
   const tj = useTranslations("Journey");
+  const tReport = useTranslations("Report");
   return (
     <div className="mb-3">
       <h2 id={id} className="text-base font-bold">
@@ -278,6 +289,7 @@ function HunchStep({
   onNext: () => void;
 }) {
   const tj = useTranslations("Journey");
+  const tReport = useTranslations("Report");
   const records = state.hypotheses;
   const record = records?.find((r) => r.checkpoint === step.checkpoint);
   // Freeze the hunch for this visit, so reacting (which updates state) doesn't swap the card.
