@@ -42,8 +42,15 @@ export async function participantFrom(request: Request, store: PilotStore): Prom
 
 const ADMIN_SESSION_HOURS = 8;
 
+/*
+ * The password is trimmed on both sides (leading and trailing spaces, tabs and newlines), so a value pasted into
+ * Vercel with a stray newline, or a space typed by accident, still matches. The 12-character minimum applies after
+ * trimming. Characters inside the password are kept exactly as they are.
+ */
+export const normalizeAdminPassword = (value: string) => value.trim();
+
 export function adminConfig(env: Record<string, string | undefined> = process.env) {
-  const password = env.ADMIN_PASSWORD ?? "";
+  const password = normalizeAdminPassword(env.ADMIN_PASSWORD ?? "");
   const secret = env.ADMIN_SESSION_SECRET ?? "";
   return { enabled: password.length >= 12 && secret.length >= 32, password, secret };
 }
@@ -51,7 +58,8 @@ export function adminConfig(env: Record<string, string | undefined> = process.en
 export function checkAdminPassword(input: string, env = process.env): boolean {
   const c = adminConfig(env);
   if (!c.enabled) return false;
-  return timingSafeEqual(sha256(input), sha256(c.password));
+  // Both sides hashed to equal-length buffers, so the comparison takes the same time whatever was typed.
+  return timingSafeEqual(sha256(normalizeAdminPassword(input)), sha256(c.password));
 }
 
 const sign = (payload: string, secret: string) => createHmac("sha256", secret).update(payload).digest("base64url");

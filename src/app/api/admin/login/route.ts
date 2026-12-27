@@ -11,7 +11,8 @@ export async function POST(request: Request) {
   let password = "";
   try {
     const body = (await request.json()) as { password?: unknown };
-    password = typeof body.password === "string" ? body.password.slice(0, 200) : "";
+    // Trimmed before the length cap, so surrounding spaces never push real characters past it (checkAdminPassword trims too).
+    password = typeof body.password === "string" ? body.password.trim().slice(0, 200) : "";
   } catch {
     return json({ ok: false, reason: "invalid" }, 400);
   }

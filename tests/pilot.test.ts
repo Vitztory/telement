@@ -297,6 +297,24 @@ describe("admin: sign-in and export", () => {
     expect((await login("short")).status).toBe(503);
   });
 
+  it("ignores whitespace and newlines around the password, on both sides, but nothing inside it", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", `  ${PASSWORD}\n`);
+    vi.stubEnv("ADMIN_SESSION_SECRET", "x".repeat(40));
+    expect((await login(PASSWORD, "203.0.113.61")).status).toBe(200);
+    expect((await login(` ${PASSWORD} \r\n`, "203.0.113.62")).status).toBe(200);
+    expect((await login(PASSWORD.replace(" ", "  "), "203.0.113.63")).status).toBe(401);
+    expect((await login(PASSWORD.toUpperCase(), "203.0.113.64")).status).toBe(401);
+  });
+
+  it("applies the 12-character minimum after trimming", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", "   short-pw\n\n   ");
+    vi.stubEnv("ADMIN_SESSION_SECRET", "x".repeat(40));
+    expect((await login("short-pw", "203.0.113.65")).status).toBe(503);
+    const { adminConfig } = await import("@/services/pilot/server/auth");
+    expect(adminConfig({ ADMIN_PASSWORD: " 123456789012 ", ADMIN_SESSION_SECRET: "x".repeat(32) }).enabled).toBe(true);
+    expect(adminConfig({ ADMIN_PASSWORD: " 12345678901\n", ADMIN_SESSION_SECRET: "x".repeat(32) }).enabled).toBe(false);
+  });
+
   it("rejects wrong passwords and rate-limits guessing", async () => {
     enableAdmin();
     for (let i = 0; i < 5; i++) expect((await login("guess" + i)).status).toBe(401);
