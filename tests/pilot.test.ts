@@ -325,6 +325,75 @@ describe("admin: sign-in and export", () => {
     expect(sc).toMatch(/Path=\/(;|$)/);
   });
 
+  it("on telement.me and www.telement.me, the session covers the whole site and replaces an older host-only cookie", async () => {
+    enableAdmin();
+    for (const [i, host] of ["https://www.telement.me", "https://telement.me"].entries()) {
+      const res = await loginRoute.POST(
+        new Request(`${host}/api/admin/login`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-forwarded-for": `203.0.113.7${i}` },
+          body: JSON.stringify({ password: PASSWORD }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      const [clearOld, session] = res.headers.getSetCookie();
+      expect(clearOld).toMatch(/^ec_admin=; Path=\/; Max-Age=0;/);
+      expect(clearOld).not.toMatch(/Domain=/);
+      expect(session).toMatch(/^ec_admin=v1\.\d+\.[\w-]+; Domain=telement\.me; Path=\/; Max-Age=28800; HttpOnly; SameSite=Lax; Secure$/);
+    }
+    // Sign-out removes both the site-wide cookie and any host-only one.
+    const out = (await loginRoute.DELETE(new Request("https://www.telement.me/api/admin/login", { method: "DELETE" }))).headers.getSetCookie();
+    expect(out).toHaveLength(2);
+    expect(out[0]).toMatch(/^ec_admin=; Path=\/; Max-Age=0;/);
+    expect(out[1]).toMatch(/^ec_admin=; Domain=telement\.me; Path=\/; Max-Age=0;/);
+  });
+
+  it("elsewhere (previews, localhost) the cookie stays on the exact host", async () => {
+    enableAdmin();
+    const res = await login(PASSWORD);
+    expect(res.headers.getSetCookie()).toHaveLength(1);
+    expect(res.headers.get("set-cookie")).not.toMatch(/Domain=/);
+    const { adminCookieDomain } = await import("@/services/pilot/server/auth");
+    expect(adminCookieDomain(new Request("http://localhost:3000/admin"))).toBeUndefined();
+    expect(adminCookieDomain(new Request("https://telement.vercel.app/admin"))).toBeUndefined();
+    expect(adminCookieDomain(new Request("https://nottelement.me/admin"))).toBeUndefined();
+    expect(adminCookieDomain(new Request("https://WWW.Telement.me/admin"))).toBe("telement.me");
+  });
+
+  it("counts as signed in when any ec_admin cookie sent is valid, even next to an older one", async () => {
+    enableAdmin();
+    const { createAdminSession, isAdminCookieHeader } = await import("@/services/pilot/server/auth");
+    const valid = createAdminSession();
+    const expired = createAdminSession(process.env, Date.now() - 9 * 3600_000);
+    expect(isAdminCookieHeader(`ec_admin=${expired}; other=1; ec_admin=${valid}`)).toBe(true);
+    expect(isAdminCookieHeader(`ec_admin=${expired}`)).toBe(false);
+    expect(isAdminCookieHeader("ec_admin=%E0%A4%A; ec_admin=junk")).toBe(false);
+    expect(isAdminCookieHeader(null)).toBe(false);
+  });
+
+  it("dashboard data: a stalled or failing database ends in a clear reason, never a page that hangs", async () => {
+    const { loadAdminData } = await import("@/services/pilot/server/admin-data");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const stalled = { exportData: () => new Promise(() => {}), deletionCount: async () => 0 } as unknown as PilotStore;
+    expect(await loadAdminData(stalled, { timeoutMs: 30 })).toEqual({ ok: false, step: "exportData", reason: "no answer from the database after 0 s" });
+    const missing = {
+      exportData: async () => {
+        throw Object.assign(new Error("Failed query: select ... from advisor_conversations"), { cause: new Error('relation "advisor_conversations" does not exist') });
+      },
+    } as unknown as PilotStore;
+    const r = await loadAdminData(missing, { timeoutMs: 1000 });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.reason).toMatch(/^relation "advisor_conversations" does not exist \(Failed query: select/);
+    const leaky = { exportData: async () => Promise.reject(new Error("connect to postgresql://user:secret@db.example.com:6543/postgres failed")) } as unknown as PilotStore;
+    const l = await loadAdminData(leaky, { timeoutMs: 1000 });
+    expect(!l.ok && l.reason).not.toContain("secret");
+    quiet.mockRestore();
+    const quietLog = vi.spyOn(console, "log").mockImplementation(() => {});
+    const ok = await loadAdminData(store);
+    quietLog.mockRestore();
+    expect(ok.ok && ok.deletions).toBe(0);
+  });
+
   it("rejects wrong passwords and rate-limits guessing", async () => {
     enableAdmin();
     for (let i = 0; i < 5; i++) expect((await login("guess" + i)).status).toBe(401);

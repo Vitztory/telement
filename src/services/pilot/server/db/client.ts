@@ -10,6 +10,7 @@ import type { PilotDb } from "../store";
  */
 export function createPostgresDb(url: string): PilotDb {
   const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  const client = postgres(url, { prepare: false, max: 5, idle_timeout: 20, ssl: local ? false : "require" });
+  // connect_timeout: give up on an unreachable database after 10 s (the default is 30 s, longer than a request may run).
+  const client = postgres(url, { prepare: false, max: 5, idle_timeout: 20, connect_timeout: 10, ssl: local ? false : "require" });
   return drizzle(client, { schema: pilotSchema }) as unknown as PilotDb;
 }

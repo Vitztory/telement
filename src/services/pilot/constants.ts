@@ -23,6 +23,12 @@ export const MAX_AGE = 99;
 /** httpOnly cookie that identifies a pilot participant (holds a random token; only its hash is stored). */
 export const PILOT_COOKIE = "ec_pilot";
 export const ADMIN_COOKIE = "ec_admin";
+/**
+ * The public site. When a request comes in on it or a subdomain (telement.me, www.telement.me), the admin cookie is
+ * set for the whole site, so signing in on one host also counts on the other. Anywhere else (localhost, previews)
+ * the cookie stays on the exact host.
+ */
+export const SITE_DOMAIN = "telement.me";
 export const SYNC_MAX_BYTES = 64_000;
 export const SYNC_MAX_EVENTS = 200;
 /** Pilot feedback: per text field, after trimming. */

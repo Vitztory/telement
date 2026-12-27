@@ -1,20 +1,30 @@
 import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextResponse } from "next/server";
-import { ADMIN_COOKIE, PILOT_COOKIE } from "../constants";
+import { ADMIN_COOKIE, PILOT_COOKIE, SITE_DOMAIN } from "../constants";
 import type { Participant, PilotStore } from "./store";
 
 const sha256 = (v: string) => createHash("sha256").update(v).digest();
 export const hashToken = (token: string) => sha256(token).toString("hex");
 export const newToken = () => randomBytes(32).toString("base64url");
 
-export function readCookie(request: Request, name: string): string | undefined {
-  const header = request.headers.get("cookie") ?? "";
-  for (const part of header.split(";")) {
+/** Every value sent under this name, in order: a browser can send two cookies with one name (different domains). */
+export function readCookies(header: string | null | undefined, name: string): string[] {
+  const out: string[] = [];
+  for (const part of (header ?? "").split(";")) {
     const [k, ...v] = part.trim().split("=");
-    if (k === name) return decodeURIComponent(v.join("="));
+    if (k !== name) continue;
+    try {
+      out.push(decodeURIComponent(v.join("=")));
+    } catch {
+      /* malformed value: skip it */
+    }
   }
-  return undefined;
+  return out;
+}
+
+export function readCookie(request: Request, name: string): string | undefined {
+  return readCookies(request.headers.get("cookie"), name)[0];
 }
 
 /** Client IP, used only in memory for rate limiting. Never stored. */
@@ -82,15 +92,45 @@ export function verifyAdminSession(value: string | undefined, env = process.env,
   return v === "v1" && Number(exp) > now;
 }
 
+/** On telement.me or any subdomain (www): the whole site. Anywhere else (localhost, previews): undefined, the exact host. */
+export function adminCookieDomain(request: Request): string | undefined {
+  const host = new URL(request.url).hostname.toLowerCase();
+  return host === SITE_DOMAIN || host.endsWith(`.${SITE_DOMAIN}`) ? SITE_DOMAIN : undefined;
+}
+
 /*
- * SameSite=Lax, not Strict: with Strict, opening /admin from a link on another site (an email, a chat, the Vercel
- * dashboard) leaves the cookie out, so a signed-in admin sees the login form again. Lax still keeps the cookie off
- * cross-site background requests and form posts; sign-in, sign-out and export need the signed cookie as before.
+ * The admin cookie: HttpOnly, Secure (in production), Path=/, and SameSite=Lax, not Strict: with Strict, opening /admin
+ * from a link on another site (an email, a chat, the Vercel dashboard) leaves the cookie out. Lax still keeps it off
+ * cross-site background requests and form posts.
+ * On telement.me it is set for the whole site (Domain=telement.me), so telement.me and www.telement.me share one
+ * session. An older cookie kept on the exact host is removed at the same time, so it can't shadow the new one.
+ * Written as raw Set-Cookie headers, because NextResponse.cookies keeps only one cookie per name.
  */
+function adminCookieHeader(request: Request, value: string, maxAge: number, domain?: string): string {
+  return [
+    `${ADMIN_COOKIE}=${value}`,
+    ...(domain ? [`Domain=${domain}`] : []),
+    "Path=/",
+    `Max-Age=${maxAge}`,
+    ...(maxAge === 0 ? ["Expires=Thu, 01 Jan 1970 00:00:00 GMT"] : []),
+    "HttpOnly",
+    "SameSite=Lax",
+    ...(secure(request) ? ["Secure"] : []),
+  ].join("; ");
+}
+
 export function setAdminCookie(res: NextResponse, request: Request, value: string) {
-  res.cookies.set(ADMIN_COOKIE, value, { httpOnly: true, secure: secure(request), sameSite: "lax", path: "/", maxAge: ADMIN_SESSION_HOURS * 3600 });
+  const domain = adminCookieDomain(request);
+  if (domain) res.headers.append("Set-Cookie", adminCookieHeader(request, "", 0));
+  res.headers.append("Set-Cookie", adminCookieHeader(request, value, ADMIN_SESSION_HOURS * 3600, domain));
 }
 export function clearAdminCookie(res: NextResponse, request: Request) {
-  res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, secure: secure(request), sameSite: "lax", path: "/", maxAge: 0 });
+  res.headers.append("Set-Cookie", adminCookieHeader(request, "", 0));
+  const domain = adminCookieDomain(request);
+  if (domain) res.headers.append("Set-Cookie", adminCookieHeader(request, "", 0, domain));
 }
-export const isAdminRequest = (request: Request) => verifyAdminSession(readCookie(request, ADMIN_COOKIE));
+
+/** Signed in if any ec_admin cookie in the header is a valid, unexpired session (an older one may be sent too). */
+export const isAdminCookieHeader = (header: string | null | undefined, env = process.env, now = Date.now()) =>
+  readCookies(header, ADMIN_COOKIE).some((v) => verifyAdminSession(v, env, now));
+export const isAdminRequest = (request: Request) => isAdminCookieHeader(request.headers.get("cookie"));

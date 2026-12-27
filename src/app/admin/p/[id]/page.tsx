@@ -1,26 +1,29 @@
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminConfig, verifyAdminSession } from "@/services/pilot/server/auth";
+import { adminConfig, isAdminCookieHeader } from "@/services/pilot/server/auth";
+import { loadAdminData } from "@/services/pilot/server/admin-data";
 import { getPilotStore } from "@/services/pilot/server/store";
 import { advisorRows, sessionRows } from "@/services/pilot/server/export";
-import { ADMIN_COOKIE } from "@/services/pilot/constants";
-import { AdminLogin } from "../../AdminLogin";
+import { AdminLogin, AdminLogout } from "../../AdminLogin";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** One pilot participant: contact, current map, plan and advisor chats (redacted text only). Admin session required. */
 export default async function AdminParticipantPage({ params }: { params: Promise<{ id: string }> }) {
   if (!adminConfig().enabled) return <AdminLogin />;
-  if (!verifyAdminSession((await cookies()).get(ADMIN_COOKIE)?.value)) return <AdminLogin />;
+  if (!isAdminCookieHeader((await headers()).get("cookie"))) return <AdminLogin />;
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const store = await getPilotStore();
   if (!store) notFound();
 
-  const data = await store.exportData();
+  const loaded = await loadAdminData(store, { withDeletions: false });
+  if (!loaded.ok) return <DataError step={loaded.step} reason={loaded.reason} />;
+  const { data } = loaded;
   const p = data.participants.find((x) => x.id === id);
   if (!p) notFound();
   const sessions = sessionRows(data)
@@ -148,5 +151,20 @@ function Facts({ items }: { items: [string, string][] }) {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Shown instead of the dashboard when the database is slow or failing, with the step and reason (also in the server log). */
+function DataError({ step, reason }: { step: string; reason: string }) {
+  return (
+    <main className="mx-auto max-w-3xl space-y-3 p-6">
+      <h1 className="text-2xl font-bold">Pilot admin</h1>
+      <p className="font-semibold text-danger">Can&apos;t load pilot data from the database right now.</p>
+      <p className="text-sm text-ink-soft">
+        Step: <code>{step}</code>. Reason: <code className="break-words">{reason}</code>
+      </p>
+      <p className="text-sm text-ink-soft">Reload to try again. If it keeps happening, check that the Supabase project is running and that DATABASE_URL is the Transaction pooler URI.</p>
+      <AdminLogout />
+    </main>
   );
 }

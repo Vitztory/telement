@@ -1,12 +1,15 @@
-import { cookies } from "next/headers";
-import { adminConfig, verifyAdminSession } from "@/services/pilot/server/auth";
+import { headers } from "next/headers";
+import { adminConfig, isAdminCookieHeader } from "@/services/pilot/server/auth";
+import { loadAdminData } from "@/services/pilot/server/admin-data";
 import { getPilotStore } from "@/services/pilot/server/store";
 import { feedbackRows, sessionRows, summary } from "@/services/pilot/server/export";
-import { ADMIN_COOKIE, RETENTION_DAYS } from "@/services/pilot/constants";
+import { RETENTION_DAYS } from "@/services/pilot/constants";
 import { AdminLogin, AdminLogout } from "./AdminLogin";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
+/** Room for the 10 s connect timeout and the 12 s data limit, so the page always answers. */
+export const maxDuration = 30;
 
 const RATING_LABEL: Record<string, string> = { spotOn: "Spot on", close: "Close", notMe: "Didn't fit" };
 
@@ -15,8 +18,8 @@ const COLUMNS = ["session_started", "first_name", "phone", "email", "age", "loca
 /** Internal pilot dashboard: totals, recent sessions and CSV/JSON export. Password-protected (see README). */
 export default async function AdminPage() {
   if (!adminConfig().enabled) return <AdminLogin />;
-  const session = (await cookies()).get(ADMIN_COOKIE)?.value;
-  if (!verifyAdminSession(session)) return <AdminLogin />;
+  // The raw header, not cookies().get(): an older ec_admin can be sent next to the current one, and any valid one counts.
+  if (!isAdminCookieHeader((await headers()).get("cookie"))) return <AdminLogin />;
 
   const store = await getPilotStore();
   if (!store) {
@@ -27,8 +30,10 @@ export default async function AdminPage() {
       </main>
     );
   }
-  const data = await store.exportData();
-  const stats = summary(data, await store.deletionCount());
+  const loaded = await loadAdminData(store);
+  if (!loaded.ok) return <DataError step={loaded.step} reason={loaded.reason} />;
+  const { data } = loaded;
+  const stats = summary(data, loaded.deletions);
   const rows = sessionRows(data)
     .sort((a, b) => b.session_started.localeCompare(a.session_started))
     .slice(0, 100);
@@ -169,6 +174,21 @@ export default async function AdminPage() {
           </table>
         </div>
       </section>
+    </main>
+  );
+}
+
+/** Shown instead of the dashboard when the database is slow or failing, with the step and reason (also in the server log). */
+function DataError({ step, reason }: { step: string; reason: string }) {
+  return (
+    <main className="mx-auto max-w-3xl space-y-3 p-6">
+      <h1 className="text-2xl font-bold">Pilot admin</h1>
+      <p className="font-semibold text-danger">Can&apos;t load pilot data from the database right now.</p>
+      <p className="text-sm text-ink-soft">
+        Step: <code>{step}</code>. Reason: <code className="break-words">{reason}</code>
+      </p>
+      <p className="text-sm text-ink-soft">Reload to try again. If it keeps happening, check that the Supabase project is running and that DATABASE_URL is the Transaction pooler URI.</p>
+      <AdminLogout />
     </main>
   );
 }

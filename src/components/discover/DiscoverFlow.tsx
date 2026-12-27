@@ -205,7 +205,6 @@ function Flow({ state }: { state: UserState }) {
 
 function MapPanelHeader({ id }: { id?: string }) {
   const tj = useTranslations("Journey");
-  const tReport = useTranslations("Report");
   return (
     <div className="mb-3">
       <h2 id={id} className="text-base font-bold">
@@ -289,7 +288,6 @@ function HunchStep({
   onNext: () => void;
 }) {
   const tj = useTranslations("Journey");
-  const tReport = useTranslations("Report");
   const records = state.hypotheses;
   const record = records?.find((r) => r.checkpoint === step.checkpoint);
   // Freeze the hunch for this visit, so reacting (which updates state) doesn't swap the card.
