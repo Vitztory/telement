@@ -302,7 +302,7 @@ When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, n
 - The database is reached only from server modules marked `server-only`, with a server-only `DATABASE_URL`. Row-level security is enabled with no policies, and the `anon`/`authenticated` roles get no grants, so Supabase's public API can't read anything (`drizzle/0001_pilot_security.sql`). A test checks that no secret is exposed through `NEXT_PUBLIC_` and that client components never import the server modules.
 - Retention: a daily Vercel Cron (`vercel.json`) calls `/api/cron/retention` with `CRON_SECRET` and deletes participants older than 12 months.
 
-**Admin**: `/admin` (not localized, `noindex`) asks for `ADMIN_PASSWORD`, then sets an 8-hour signed, httpOnly, `SameSite=Strict` cookie. It shows totals, the latest sessions, and exports via `/api/admin/export?format=csv|json`. The CSV has one row per session (formula-safe for spreadsheets); the JSON has every table.
+**Admin**: `/admin` (not localized, `noindex`) asks for `ADMIN_PASSWORD`, then sets an 8-hour signed, httpOnly, `Secure`, `SameSite=Lax` cookie (Lax, so opening `/admin` from a link elsewhere keeps the session). It shows totals, the latest sessions, and exports via `/api/admin/export?format=csv|json`. The CSV has one row per session (formula-safe for spreadsheets); the JSON has every table.
 
 **Setup**
 1. Create a Supabase project in an **EU region**. Copy the **Transaction pooler** connection string (Connect → ORMs/URI) into `DATABASE_URL`.

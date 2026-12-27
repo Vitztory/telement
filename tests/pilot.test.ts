@@ -315,6 +315,16 @@ describe("admin: sign-in and export", () => {
     expect(adminConfig({ ADMIN_PASSWORD: " 12345678901\n", ADMIN_SESSION_SECRET: "x".repeat(32) }).enabled).toBe(false);
   });
 
+  it("signing out clears the same cookie (Lax, httpOnly, Secure, path /)", async () => {
+    const sc = (await loginRoute.DELETE(req("/api/admin/login", {}))).headers.get("set-cookie")!;
+    expect(sc).toMatch(/^ec_admin=;/);
+    expect(sc).toMatch(/Max-Age=0/i);
+    expect(sc).toMatch(/HttpOnly/i);
+    expect(sc).toMatch(/SameSite=lax/i);
+    expect(sc).toMatch(/;\s*Secure/i);
+    expect(sc).toMatch(/Path=\/(;|$)/);
+  });
+
   it("rejects wrong passwords and rate-limits guessing", async () => {
     enableAdmin();
     for (let i = 0; i < 5; i++) expect((await login("guess" + i)).status).toBe(401);
@@ -352,7 +362,9 @@ describe("admin: sign-in and export", () => {
     expect(res.status).toBe(200);
     const sc = res.headers.get("set-cookie")!;
     expect(sc).toMatch(/HttpOnly/i);
-    expect(sc).toMatch(/SameSite=strict/i);
+    expect(sc).toMatch(/SameSite=lax/i);
+    expect(sc).toMatch(/;\s*Secure/i);
+    expect(sc).toMatch(/Path=\/(;|$)/);
     const admin = cookieOf(res);
 
     const csvRes = await exportAs(admin, "csv");

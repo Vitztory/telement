@@ -82,10 +82,15 @@ export function verifyAdminSession(value: string | undefined, env = process.env,
   return v === "v1" && Number(exp) > now;
 }
 
+/*
+ * SameSite=Lax, not Strict: with Strict, opening /admin from a link on another site (an email, a chat, the Vercel
+ * dashboard) leaves the cookie out, so a signed-in admin sees the login form again. Lax still keeps the cookie off
+ * cross-site background requests and form posts; sign-in, sign-out and export need the signed cookie as before.
+ */
 export function setAdminCookie(res: NextResponse, request: Request, value: string) {
-  res.cookies.set(ADMIN_COOKIE, value, { httpOnly: true, secure: secure(request), sameSite: "strict", path: "/", maxAge: ADMIN_SESSION_HOURS * 3600 });
+  res.cookies.set(ADMIN_COOKIE, value, { httpOnly: true, secure: secure(request), sameSite: "lax", path: "/", maxAge: ADMIN_SESSION_HOURS * 3600 });
 }
 export function clearAdminCookie(res: NextResponse, request: Request) {
-  res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, secure: secure(request), sameSite: "strict", path: "/", maxAge: 0 });
+  res.cookies.set(ADMIN_COOKIE, "", { httpOnly: true, secure: secure(request), sameSite: "lax", path: "/", maxAge: 0 });
 }
 export const isAdminRequest = (request: Request) => verifyAdminSession(readCookie(request, ADMIN_COOKIE));
