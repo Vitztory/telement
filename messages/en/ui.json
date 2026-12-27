@@ -519,6 +519,7 @@
     "adult": "I'm 18 or older",
     "agree": "I agree that my data is saved as described above, and that the team may contact me about the pilot.",
     "privacyLink": "The full privacy page",
+    "otherDevice": "Already in the pilot on another device?",
     "join": "Join the pilot",
     "joining": "Joining…",
     "private": "Continue privately",
@@ -705,11 +706,9 @@
     "notMe": "Didn't ask for this link here? Just close this page. Nothing will change.",
     "done": "Done. Your pilot data is now open on this device.",
     "toProfile": "Go to my profile",
-    "noLink": "There's no valid link here. You can request a new one from your Profile.",
-    "invalidLink": "This link was already used, or more than 15 minutes have passed. You can request a new one from your Profile.",
+    "invalidLink": "This link was already used, or more than 15 minutes have passed. You can request a new one here.",
     "rateLimited": "Too many tries in a row. Please try again in an hour.",
-    "error": "Couldn't open your data right now. Please request a new link and try again.",
-    "newLink": "Request a new link"
+    "error": "Couldn't open your data right now. Please request a new link here and try again."
   },
   "RestoreEmail": {
     "subject": "Your link back to Element Compass",

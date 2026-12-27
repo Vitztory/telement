@@ -83,6 +83,8 @@ describe("nothing leaves the browser without opting in", () => {
     fireEvent.click(screen.getByLabelText(/I agree that my data is saved/));
     expect(join.disabled).toBe(false);
     expect(screen.getByRole("link", { name: "The full privacy page" }).getAttribute("href")).toBe("/privacy");
+    // Already joined on another device: open that data instead of joining twice.
+    expect(screen.getByRole("link", { name: "Already in the pilot on another device?" }).getAttribute("href")).toBe("/restore");
     fireEvent.click(screen.getByRole("button", { name: "Continue privately" }));
     expect(calls).toEqual([]);
     expect(JSON.parse(localStorage.getItem("element-compass:pilot")!)).toEqual({ status: "private" });

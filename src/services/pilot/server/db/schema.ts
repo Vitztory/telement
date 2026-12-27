@@ -236,6 +236,31 @@ export const advisorMessages = pgTable(
   ],
 );
 
+/**
+ * Admin reads: when the dashboard, a participant's page or an export was opened, and how many rows it showed.
+ * Never what was shown (no message text, answers or contact details). The participant link is cleared
+ * when that participant is deleted; rows older than the retention period are deleted with everything else.
+ */
+export const adminReads = pgTable(
+  "admin_reads",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    at: ts("at").notNull().defaultNow(),
+    /** dashboard | participant | export */
+    action: text("action").notNull(),
+    /** A fixed label for exports, e.g. "csv:advisor"; null otherwise. */
+    detail: text("detail"),
+    participantId: uuid("participant_id").references(() => participants.id, { onDelete: "set null" }),
+    rowCount: integer("row_count").notNull().default(0),
+  },
+  (t) => [
+    index("admin_reads_at_idx").on(t.at),
+    check("admin_reads_action_check", sql`${t.action} IN ('dashboard', 'participant', 'export')`),
+    check("admin_reads_detail_check", sql`${t.detail} IS NULL OR ${t.detail} ~ '^[a-z]{3,4}:[a-z]{1,12}$'`),
+    check("admin_reads_rows_check", sql`${t.rowCount} >= 0`),
+  ],
+);
+
 export const pilotSchema = {
   participants,
   sessions,
@@ -247,4 +272,5 @@ export const pilotSchema = {
   restoreTokens,
   advisorConversations,
   advisorMessages,
+  adminReads,
 };

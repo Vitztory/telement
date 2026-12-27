@@ -281,13 +281,13 @@ When `DATABASE_URL` is set, adults can opt in to a research pilot. Without it, n
 - Same-origin checks on writes; in-memory rate limits per IP or participant (join, sync, contact, delete, admin login, export).
 - The device cookie (`ec_pilot`) is random, httpOnly, `Secure` in production, `SameSite=Lax` and scoped to `/api/pilot`; the database only has its hash.
 - The database is reached only from server modules marked `server-only`, with a server-only `DATABASE_URL`. Row-level security is enabled with no policies, and the `anon`/`authenticated` roles get no grants, so Supabase's public API can't read anything (`drizzle/0001_pilot_security.sql`). A test checks that no secret is exposed through `NEXT_PUBLIC_` and that client components never import the server modules.
-- Retention: a daily Vercel Cron (`vercel.json`) calls `/api/cron/retention` with `CRON_SECRET` and deletes participants older than 12 months.
+- Retention: a daily Vercel Cron (`vercel.json`) calls `/api/cron/retention` with `CRON_SECRET` and deletes participants older than 12 months, with their devices, restore links and saved advisor conversations (and admin-read log rows older than 12 months).
 
-**Admin**: `/admin` (not localized, `noindex`) asks for `ADMIN_PASSWORD`, then sets an 8-hour signed, httpOnly, `SameSite=Strict` cookie. It shows totals, the latest sessions, and exports via `/api/admin/export?format=csv|json`. The CSV has one row per session (formula-safe for spreadsheets); the JSON has every table.
+**Admin**: `/admin` (not localized, `noindex`) asks for `ADMIN_PASSWORD`, then sets an 8-hour signed, httpOnly, `SameSite=Strict` cookie. It shows totals, the latest feedback, saved advisor conversations (counts only) and the latest sessions; `/admin/p/<id>` shows one participant, saved advisor conversations in full. Exports: `/api/admin/export?format=csv|json`. The CSV has one row per session (`&dataset=feedback`: per feedback; `&dataset=advisor`: per saved advisor message), formula-safe for spreadsheets; the JSON has every table except device and restore-link hashes. Every dashboard view, participant view and export is logged in `admin_reads`: the kind, a row count and (for a participant view) whose page, never the content.
 
 **Setup**
 1. Create a Supabase project in an **EU region**. Copy the **Transaction pooler** connection string (Connect → ORMs/URI) into `DATABASE_URL`.
-2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql`, `drizzle/0001_pilot_security.sql` and `drizzle/0002_pilot_feedback.sql` (in that order) into the Supabase SQL editor.
+2. Apply the migrations: `DATABASE_URL=... npx drizzle-kit migrate`, or paste `drizzle/0000_pilot_init.sql`, `drizzle/0001_pilot_security.sql`, `drizzle/0002_pilot_feedback.sql`, `drizzle/0003_advisor_persistence.sql` and `drizzle/0004_admin_reads.sql` (in that order) into the Supabase SQL editor.
 3. Set `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `CRON_SECRET` and optionally `PRIVACY_CONTACT_EMAIL` in Vercel (server-side env vars), then redeploy.
 4. If you change what's stored or the consent text, bump `CONSENT_VERSION` in `src/services/pilot/constants.ts` (participants are asked again) and update `/privacy` (`Privacy` in `messages/*/ui.json`).
 

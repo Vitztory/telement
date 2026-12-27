@@ -90,6 +90,65 @@ export function feedbackRows(data: Data) {
     }));
 }
 
+/** Advisor CSV columns, in order (kept in sync with `advisorRows`; a test checks it). */
+export const ADVISOR_COLUMNS = [
+  "conversation_id", "participant_id", "first_name", "conversation_locale", "conversation_started", "conversation_updated", "archived_at", "user_turns",
+  "message_id", "message_at", "role", "text", "suggested_experiment_id",
+] as const;
+
+/**
+ * One row per saved advisor message, grouped by conversation (oldest first). Only participants who agreed to
+ * save the chat have any; the text was already cleaned of contact details when it was saved.
+ */
+export function advisorRows(data: Data) {
+  const people = new Map(data.participants.map((p) => [p.id, p]));
+  const convs = new Map(data.advisorConversations.map((c) => [c.id, c]));
+  return data.advisorMessages
+    .filter((m) => convs.has(m.conversationId))
+    .sort((a, b) => {
+      const ca = convs.get(a.conversationId)!;
+      const cb = convs.get(b.conversationId)!;
+      return ca.createdAt.getTime() - cb.createdAt.getTime() || ca.id.localeCompare(cb.id) || a.id - b.id;
+    })
+    .map((m) => {
+      const c = convs.get(m.conversationId)!;
+      return {
+        conversation_id: c.id,
+        participant_id: c.participantId,
+        first_name: people.get(c.participantId)?.firstName ?? "",
+        conversation_locale: c.locale,
+        conversation_started: c.createdAt.toISOString(),
+        conversation_updated: c.updatedAt.toISOString(),
+        archived_at: c.archivedAt?.toISOString() ?? "",
+        user_turns: c.userTurns,
+        message_id: m.id,
+        message_at: m.createdAt.toISOString(),
+        role: m.role,
+        text: m.text,
+        suggested_experiment_id: m.suggestedExperimentId ?? "",
+      };
+    });
+}
+
+/** Saved conversations for the dashboard list, newest activity first: counts only, no message text. */
+export function conversationList(data: Data) {
+  const people = new Map(data.participants.map((p) => [p.id, p]));
+  const counts = new Map<string, number>();
+  for (const m of data.advisorMessages) counts.set(m.conversationId, (counts.get(m.conversationId) ?? 0) + 1);
+  return [...data.advisorConversations]
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+    .map((c) => ({
+      id: c.id,
+      participantId: c.participantId,
+      firstName: people.get(c.participantId)?.firstName ?? "",
+      locale: c.locale,
+      updatedAt: c.updatedAt,
+      archived: Boolean(c.archivedAt),
+      userTurns: c.userTurns,
+      messages: counts.get(c.id) ?? 0,
+    }));
+}
+
 /**
  * CSV for spreadsheets. Cells are quoted, and any cell starting with = + - @ (or a tab/CR) is prefixed
  * with ' so a spreadsheet never runs it as a formula (CSV injection).
@@ -124,6 +183,15 @@ export function summary(data: Data, deletions: number) {
     deletions,
     reactions,
     beats,
+    advisor: {
+      consented: data.participants.filter((p) => p.advisorConsentAt).length,
+      declined: data.participants.filter((p) => p.advisorConsentDeclinedAt).length,
+      conversations: data.advisorConversations.length,
+      openConversations: data.advisorConversations.filter((c) => !c.archivedAt).length,
+      participantsWithConversations: new Set(data.advisorConversations.map((c) => c.participantId)).size,
+      messages: data.advisorMessages.length,
+      userMessages: data.advisorMessages.filter((m) => m.role === "user").length,
+    },
     feedback: data.feedback.length,
     feedbackLinked: data.feedback.filter((f) => f.participantId).length,
     feedbackRatings: Object.fromEntries(

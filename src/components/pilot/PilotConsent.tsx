@@ -64,6 +64,12 @@ export function PilotConsent() {
             {t("privacyLink")}
           </Link>
         </p>
+        {/* Returning participants on a new device open their data instead of joining a second time. */}
+        <p className="mt-2 text-sm">
+          <Link href="/restore" className="font-semibold text-brand underline underline-offset-4">
+            {t("otherDevice")}
+          </Link>
+        </p>
 
         <div className="mt-6 space-y-3">
           <label className="flex cursor-pointer items-start gap-3 text-base">

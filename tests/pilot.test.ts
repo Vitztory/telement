@@ -9,7 +9,7 @@ import { pilotSchema } from "@/services/pilot/server/db/schema";
 import { PilotStore, setPilotStoreForTests, type PilotDb } from "@/services/pilot/server/store";
 import { resetPilotLimitsForTests } from "@/services/pilot/server/limits";
 import { ADVISOR_CONSENT_VERSION, CONSENT_VERSION, RESTORE_TOKEN_TTL_MS } from "@/services/pilot/constants";
-import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, toCsv } from "@/services/pilot/server/export";
+import { ADVISOR_COLUMNS, FEEDBACK_COLUMNS, SESSION_COLUMNS, advisorRows, feedbackRows, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
 import * as statusRoute from "@/app/api/pilot/route";
 import * as joinRoute from "@/app/api/pilot/join/route";
 import * as syncRoute from "@/app/api/pilot/sync/route";
@@ -33,7 +33,7 @@ import * as messagesRoute from "@/app/api/pilot/advisor/conversations/[id]/messa
 
 let pg: PGlite;
 let store: PilotStore;
-const TABLES = ["participants", "sessions", "journey_events", "experiments", "deletions", "pilot_feedback", "participant_devices", "restore_tokens", "advisor_conversations", "advisor_messages"];
+const TABLES = ["admin_reads", "participants", "sessions", "journey_events", "experiments", "deletions", "pilot_feedback", "participant_devices", "restore_tokens", "advisor_conversations", "advisor_messages"];
 
 beforeAll(async () => {
   pg = new PGlite();
@@ -502,6 +502,168 @@ describe("pilot feedback", () => {
     // The sessions CSV is unchanged.
     expect(((await (await get("format=csv", admin)).text()).replace(/^\uFEFF/, "")).startsWith('"participant_id"')).toBe(true);
     expect(Object.keys(feedbackRows(await store.exportData())[0])).toEqual([...FEEDBACK_COLUMNS]);
+  });
+});
+
+describe("admin: saved advisor conversations, read log, and clean removal", () => {
+  const DAY = 24 * 3600_000;
+  const LINKED = ["participant_devices", "restore_tokens", "advisor_conversations", "advisor_messages"];
+  const enableAdmin = () => {
+    vi.stubEnv("ADMIN_PASSWORD", "correct horse battery staple");
+    vi.stubEnv("ADMIN_SESSION_SECRET", "x".repeat(40));
+  };
+  const adminCookie = async () => cookieOf(await loginRoute.POST(req("/api/admin/login", { body: { password: "correct horse battery staple" } })));
+  const get = (q: string, c?: string) => exportRoute.GET(new Request(`${ORIGIN}/api/admin/export?${q}`, { headers: c ? { cookie: c } : {} }));
+  /** Counts rows in each linked table that belong to this participant. */
+  const linkedRows = async (participantId: string) =>
+    Object.fromEntries(
+      await Promise.all(
+        LINKED.map(async (t) => {
+          const where = t === "advisor_messages" ? "conversation_id in (select id from advisor_conversations where participant_id = $1)" : "participant_id = $1";
+          const { rows } = await pg.query<{ n: number }>(`select count(*)::int as n from ${t} where ${where}`, [participantId]);
+          return [t, rows[0].n];
+        }),
+      ),
+    );
+
+  /** A participant with everything T1–T4 adds: a second device, a restore link, an archived and an open conversation. */
+  async function seed(tag: string, now = new Date()) {
+    const { participantId } = await store.createParticipant({ tokenHash: `${tag}-device-1`, locale: "he", consentVersion: CONSENT_VERSION, now });
+    await store.addDevice(participantId, `${tag}-device-2`, now);
+    await store.createRestoreToken(participantId, `${tag}-restore`, 1000 * DAY, now);
+    await store.setAdvisorConsent(participantId, true, ADVISOR_CONSENT_VERSION, now);
+    const first = await store.startConversation(participantId, "he", now);
+    await store.appendMessages(
+      participantId,
+      first.id,
+      [
+        { role: "user", text: `${tag}: first question`, experimentId: null },
+        { role: "advisor", text: "=SUM(A1) a reply", experimentId: "careVolunteer" },
+      ],
+      6,
+      now,
+    );
+    const second = await store.startConversation(participantId, "he", now); // archives the first
+    await store.appendMessages(participantId, second.id, [{ role: "user", text: `${tag}: another question`, experimentId: null }], 6, now);
+    return participantId;
+  }
+
+  it("deleting a participant removes their devices, restore links, conversations and messages, and nobody else's", async () => {
+    const gone = await seed("gone");
+    const kept = await seed("kept");
+    await store.logAdminRead({ action: "participant", participantId: gone, rowCount: 3 });
+    expect(await linkedRows(gone)).toEqual({ participant_devices: 2, restore_tokens: 1, advisor_conversations: 2, advisor_messages: 3 });
+
+    await store.deleteParticipant(gone, "user");
+    expect(await linkedRows(gone)).toEqual({ participant_devices: 0, restore_tokens: 0, advisor_conversations: 0, advisor_messages: 0 });
+    expect(await linkedRows(kept)).toEqual({ participant_devices: 2, restore_tokens: 1, advisor_conversations: 2, advisor_messages: 3 });
+    for (const t of LINKED) expect(await count(t)).toBeGreaterThan(0);
+    // The read log keeps only that a read happened; the link to the deleted participant is cleared.
+    expect((await pg.query("select participant_id, row_count from admin_reads")).rows).toEqual([{ participant_id: null, row_count: 3 }]);
+    expect(JSON.stringify(await store.exportData())).not.toContain("gone:");
+  });
+
+  it("deleting from the browser (Delete my data) removes the same rows", async () => {
+    const cookie = await join();
+    const { rows } = await pg.query<{ id: string }>("select id from participants");
+    const id = rows[0].id;
+    await store.createRestoreToken(id, "browser-restore", RESTORE_TOKEN_TTL_MS);
+    await store.setAdvisorConsent(id, true, ADVISOR_CONSENT_VERSION);
+    const c = await store.startConversation(id, "en");
+    await store.appendMessages(id, c.id, [{ role: "user", text: "hello", experimentId: null }], 6);
+    expect((await meRoute.DELETE(req("/api/pilot/me", { method: "DELETE", cookie }))).status).toBe(200);
+    for (const t of [...LINKED, "participants"]) expect(await count(t)).toBe(0);
+  });
+
+  it("the 12-month retention job removes the same rows for old participants only, and old read-log rows", async () => {
+    vi.stubEnv("CRON_SECRET", "a-long-cron-secret-value");
+    const old = await seed("old", new Date(Date.now() - 400 * DAY));
+    const recent = await seed("recent");
+    await store.logAdminRead({ action: "dashboard", rowCount: 1 });
+    await pg.query("update admin_reads set at = $1", [new Date(Date.now() - 400 * DAY).toISOString()]);
+    await store.logAdminRead({ action: "dashboard", rowCount: 2 });
+
+    const res = await retentionRoute.GET(new Request(ORIGIN + "/api/cron/retention", { headers: { authorization: "Bearer a-long-cron-secret-value" } }));
+    expect(await res.json()).toEqual({ ok: true, deleted: 1, feedbackDeleted: 0 });
+    expect(await linkedRows(old)).toEqual({ participant_devices: 0, restore_tokens: 0, advisor_conversations: 0, advisor_messages: 0 });
+    expect(await linkedRows(recent)).toEqual({ participant_devices: 2, restore_tokens: 1, advisor_conversations: 2, advisor_messages: 3 });
+    expect(await count("advisor_messages")).toBe(3);
+    expect((await pg.query("select row_count from admin_reads")).rows).toEqual([{ row_count: 2 }]);
+  });
+
+  it("exports saved messages as CSV (formula-safe) and JSON, without any token hashes", async () => {
+    enableAdmin();
+    const id = await seed("dana");
+    await pg.query("update participants set first_name = '+Dana' where id = $1", [id]);
+    const admin = await adminCookie();
+
+    expect((await get("format=csv&dataset=advisor")).status).toBe(401);
+    const res = await get("format=csv&dataset=advisor", admin);
+    expect(res.headers.get("content-disposition")).toMatch(/pilot-advisor-\d{4}-\d{2}-\d{2}\.csv/);
+    const lines = (await res.text())
+      .replace(/^\uFEFF/, "")
+      .trim()
+      .split("\r\n");
+    expect(lines[0]).toBe(ADVISOR_COLUMNS.map((c) => `"${c}"`).join(","));
+    expect(lines).toHaveLength(4);
+    expect(lines[1]).toContain('"dana: first question"');
+    expect(lines[2]).toContain(`"'=SUM(A1) a reply"`);
+    expect(lines[2]).toContain('"careVolunteer"');
+    expect(lines[1]).toContain(`"'+Dana"`);
+    expect(lines[3]).toContain('"dana: another question"');
+    expect(Object.keys(advisorRows(await store.exportData())[0])).toEqual([...ADVISOR_COLUMNS]);
+
+    const json = await (await get("format=json", admin)).json();
+    expect(json.advisorConversations).toHaveLength(2);
+    expect(json.advisorMessages.map((m: { text: string }) => m.text)).toEqual(["dana: first question", "=SUM(A1) a reply", "dana: another question"]);
+    expect(json.summary.advisor).toEqual({ consented: 1, declined: 0, conversations: 2, openConversations: 1, participantsWithConversations: 1, messages: 3, userMessages: 2 });
+    const dump = JSON.stringify(json);
+    expect(dump).not.toMatch(/token_?hash/i);
+    expect(dump).not.toContain("dana-device-1");
+    expect(dump).not.toContain("dana-restore");
+
+    // An empty advisor CSV still has its header row.
+    await store.deleteParticipant(id, "user");
+    expect((await (await get("format=csv&dataset=advisor", admin)).text()).replace(/^\uFEFF/, "")).toBe(ADVISOR_COLUMNS.map((c) => `"${c}"`).join(",") + "\r\n");
+  });
+
+  it("logs each export and participant view: what kind and how many rows, never the content", async () => {
+    enableAdmin();
+    const id = await seed("logged");
+    const admin = await adminCookie();
+    await get("format=csv&dataset=advisor", admin);
+    await get("format=csv", admin);
+    await get("format=json", admin);
+    const detail = await store.participantDetail(id);
+    await store.logAdminRead({ action: "participant", participantId: id, rowCount: 3 });
+
+    const log = (await pg.query<Record<string, unknown>>("select * from admin_reads order by id")).rows;
+    expect(log.map(({ action, detail, row_count }) => ({ action, detail, row_count }))).toEqual([
+      { action: "export", detail: "csv:advisor", row_count: 3 },
+      { action: "export", detail: "csv:sessions", row_count: 1 },
+      { action: "export", detail: "json:all", row_count: 1 },
+      { action: "participant", detail: null, row_count: 3 },
+    ]);
+    expect(Object.keys(log[0]).sort()).toEqual(["action", "at", "detail", "id", "participant_id", "row_count"]);
+    expect(JSON.stringify(log)).not.toContain("question");
+    // The database itself refuses free text in the log.
+    await expect(pg.query("insert into admin_reads (action, detail) values ('export', 'logged: first question')")).rejects.toThrow(/detail/);
+    await expect(pg.query("insert into admin_reads (action) values ('read everything')")).rejects.toThrow(/action/);
+    expect((await pg.query("select relrowsecurity from pg_class where relname = 'admin_reads'")).rows).toEqual([{ relrowsecurity: true }]);
+
+    // The participant page's data: messages in order, device and link counts, and no hashes.
+    expect(detail!.conversations.map((c) => c.messages.map((m) => m.text))).toEqual([["logged: another question"], ["logged: first question", "=SUM(A1) a reply"]]);
+    expect(detail!.devices.count).toBe(2);
+    expect(detail!.restoreLinks).toEqual({ count: 1, used: 0 });
+    expect(JSON.stringify(detail)).not.toMatch(/tokenHash|logged-device|logged-restore/);
+    expect(await store.participantDetail("00000000-0000-4000-8000-000000000000")).toBeNull();
+  });
+
+  it("dashboard counts come from the same summary as the export", async () => {
+    await seed("a");
+    const declined = await seed("b");
+    await store.setAdvisorConsent(declined, false, ADVISOR_CONSENT_VERSION);
+    expect(summary(await store.exportData(), 0).advisor).toMatchObject({ consented: 1, declined: 1, conversations: 4, openConversations: 2, messages: 6 });
   });
 });
 

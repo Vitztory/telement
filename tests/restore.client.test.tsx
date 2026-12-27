@@ -120,16 +120,17 @@ describe("restore page (/restore#t=...)", () => {
     renderWith(<RestoreView />);
     fireEvent.click(await screen.findByRole("button", { name: en.Restore.confirm }));
     expect(await screen.findByText(en.Restore.invalidLink)).toBeTruthy();
-    expect(screen.getByRole("link", { name: en.Restore.newLink })).toBeTruthy();
+    expect(screen.getByRole("button", { name: en.Pilot.restoreSend })).toBeTruthy(); // a new link can be requested right here
     expect(reqs.map((r) => r.url)).toEqual(["/api/pilot/restore/verify"]);
     expect(profileRepository.load()!.answers).toEqual({ energyCare: { kind: "energy", value: 2 } });
     expect(localStorage.getItem("element-compass:pilot")).toBeNull();
   });
 
-  it("no token in the address: says so, without calling anything", async () => {
+  it("no token in the address (e.g. from the consent screen): offers to email a link, without calling anything", async () => {
     open("");
     renderWith(<RestoreView />);
-    expect(await screen.findByText(en.Restore.noLink)).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: en.Pilot.restoreTitle })).toBeTruthy();
+    expect(screen.getByLabelText(en.Pilot.restoreEmail)).toBeTruthy();
     expect(screen.queryByRole("button", { name: en.Restore.confirm })).toBeNull();
     expect(reqs).toEqual([]);
   });

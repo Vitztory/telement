@@ -6,12 +6,13 @@ import { CONTENT } from "@/content";
 import type { TimedJourneyEvent } from "../events";
 import type { AdvisorConsentStatus, ContactInput, FeedbackInput, RestoreSnapshot } from "../schema";
 import type { SavedAdvisorMessage, SavedConversation } from "@/services/advisor/schema";
-import { advisorConversations, advisorMessages, deletions, restoreTokens, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
+import { adminReads, advisorConversations, advisorMessages, deletions, restoreTokens, experiments, journeyEvents, participantDevices, participants, pilotFeedback, pilotSchema, sessions } from "./db/schema";
 
 export type PilotDb = PgDatabase<PgQueryResultHKT, typeof pilotSchema>;
 export type Participant = typeof participants.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type Feedback = typeof pilotFeedback.$inferSelect;
+export type AdminRead = { action: "dashboard" | "participant" | "export"; detail?: string; participantId?: string; rowCount: number };
 
 /** Bump when scoring or matching rules change, so stored profiles can be told apart. */
 export const METHODOLOGY_VERSION = "2026-12";
@@ -20,6 +21,12 @@ export const METHODOLOGY_VERSION = "2026-12";
 function computed(answers: AnswerMap) {
   const a = analyze({ answers, checkIns: [] }, CONTENT);
   return { profile: a.profile, patterns: a.patterns, pathways: a.pathways, answeredCount: a.profile.answeredCount };
+}
+
+function withoutTokenHash(p: Participant): Omit<Participant, "tokenHash"> {
+  const copy: Partial<Participant> = { ...p };
+  delete copy.tokenHash;
+  return copy as Omit<Participant, "tokenHash">;
 }
 
 export class PilotStore {
@@ -286,7 +293,10 @@ export class PilotStore {
     return row.id;
   }
 
-  /** Deletes the participant and, by cascade, every session, event, experiment and feedback. Logs only that it happened. */
+  /**
+   * Deletes the participant and, by cascade, every session, event, experiment, feedback, device, restore link and
+   * advisor conversation with its messages. Admin-read log rows keep only that a read happened. Logs only that it happened.
+   */
   async deleteParticipant(participantId: string, reason: "user" | "underage" | "retention") {
     await this.db.transaction(async (tx) => {
       const gone = await tx.delete(participants).where(eq(participants.id, participantId)).returning({ id: participants.id });
@@ -295,33 +305,84 @@ export class PilotStore {
   }
 
   /**
-   * Retention: deletes everyone who joined before `cutoff` (their feedback goes with them),
-   * and any other feedback older than `cutoff`. Returns how many of each were deleted.
+   * Retention: deletes everyone who joined before `cutoff` (their feedback, devices, restore links and
+   * advisor conversations go with them), any other feedback older than `cutoff`, and older admin-read log rows. Returns how many of each were deleted.
    */
   async purgeOlderThan(cutoff: Date): Promise<{ participants: number; feedback: number }> {
     return this.db.transaction(async (tx) => {
       const gone = await tx.delete(participants).where(lt(participants.createdAt, cutoff)).returning({ id: participants.id });
       if (gone.length) await tx.insert(deletions).values(gone.map(() => ({ reason: "retention" })));
       const oldFeedback = await tx.delete(pilotFeedback).where(lt(pilotFeedback.createdAt, cutoff)).returning({ id: pilotFeedback.id });
+      await tx.delete(adminReads).where(lt(adminReads.at, cutoff));
       return { participants: gone.length, feedback: oldFeedback.length };
     });
   }
 
   async exportData() {
-    const [ps, ss, es, xs, fb] = await Promise.all([
+    const [ps, ss, es, xs, fb, cs, ms] = await Promise.all([
       this.db.select().from(participants).orderBy(asc(participants.createdAt)),
       this.db.select().from(sessions).orderBy(asc(sessions.createdAt)),
       this.db.select().from(journeyEvents).orderBy(asc(journeyEvents.id)),
       this.db.select().from(experiments).orderBy(asc(experiments.startedAt)),
       this.db.select().from(pilotFeedback).orderBy(asc(pilotFeedback.createdAt)),
+      this.db.select().from(advisorConversations).orderBy(asc(advisorConversations.createdAt)),
+      this.db.select().from(advisorMessages).orderBy(asc(advisorMessages.id)),
     ]);
-    // Never export the cookie token hash.
-    const participantsOut = ps.map((p) => {
-      const copy: Partial<Participant> = { ...p };
-      delete copy.tokenHash;
-      return copy as Omit<Participant, "tokenHash">;
-    });
-    return { participants: participantsOut, sessions: ss, events: es, experiments: xs, feedback: fb };
+    // Never export the cookie token hash (devices and restore links aren't exported at all).
+    const participantsOut = ps.map(withoutTokenHash);
+    return { participants: participantsOut, sessions: ss, events: es, experiments: xs, feedback: fb, advisorConversations: cs, advisorMessages: ms };
+  }
+
+  /**
+   * Everything about one participant for the admin page: profile (no token hash), sessions, feedback,
+   * advisor conversations with their messages, and how many devices and restore links exist (no hashes).
+   */
+  async participantDetail(participantId: string) {
+    const [p] = await this.db.select().from(participants).where(eq(participants.id, participantId));
+    if (!p) return null;
+    const [ss, fb, cs, [devices], [links]] = await Promise.all([
+      this.db.select().from(sessions).where(eq(sessions.participantId, participantId)).orderBy(asc(sessions.createdAt)),
+      this.db.select().from(pilotFeedback).where(eq(pilotFeedback.participantId, participantId)).orderBy(asc(pilotFeedback.createdAt)),
+      this.db
+        .select()
+        .from(advisorConversations)
+        .where(eq(advisorConversations.participantId, participantId))
+        // Newest first; the open one leads if two started at the same moment.
+        .orderBy(desc(advisorConversations.createdAt), sql`${advisorConversations.archivedAt} IS NULL DESC`),
+      this.db
+        .select({ n: sql<number>`count(*)::int`, lastSeenAt: sql<Date | null>`max(${participantDevices.lastSeenAt})` })
+        .from(participantDevices)
+        .where(eq(participantDevices.participantId, participantId)),
+      this.db
+        .select({ n: sql<number>`count(*)::int`, used: sql<number>`count(${restoreTokens.usedAt})::int` })
+        .from(restoreTokens)
+        .where(eq(restoreTokens.participantId, participantId)),
+    ]);
+    const ms = cs.length
+      ? await this.db
+          .select()
+          .from(advisorMessages)
+          .where(
+            inArray(
+              advisorMessages.conversationId,
+              cs.map((c) => c.id),
+            ),
+          )
+          .orderBy(asc(advisorMessages.id))
+      : [];
+    return {
+      participant: withoutTokenHash(p),
+      sessions: ss,
+      feedback: fb,
+      conversations: cs.map((c) => ({ ...c, messages: ms.filter((m) => m.conversationId === c.id) })),
+      devices: { count: devices.n, lastSeenAt: devices.lastSeenAt ? new Date(devices.lastSeenAt) : null },
+      restoreLinks: { count: links.n, used: links.used },
+    };
+  }
+
+  /** Records that an admin read happened, never what it showed. */
+  async logAdminRead(read: AdminRead) {
+    await this.db.insert(adminReads).values({ action: read.action, detail: read.detail ?? null, participantId: read.participantId ?? null, rowCount: read.rowCount });
   }
 
   async deletionCount(): Promise<number> {

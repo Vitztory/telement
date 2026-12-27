@@ -29,6 +29,13 @@
       "when": 1797795862468,
       "tag": "0003_advisor_persistence",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797797636928,
+      "tag": "0004_admin_reads",
+      "breakpoints": true
     }
   ]
 }

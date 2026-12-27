@@ -8,6 +8,7 @@ import { pilotActions } from "@/state/pilotStore";
 import { userActions, useUserState } from "@/state/userStore";
 import { clearChat } from "@/state/advisorChatStore";
 import { snapshotToState, tokenFromHash } from "@/services/pilot/restore";
+import { RestoreRequest } from "./RestoreRequest";
 
 type Phase = "reading" | "noLink" | "ready" | "working" | "done" | "invalidLink" | "rateLimited" | "error";
 
@@ -15,6 +16,8 @@ type Phase = "reading" | "noLink" | "ready" | "working" | "done" | "invalidLink"
  * Opened from the magic link. The token is read from the #t= fragment and removed from the address bar
  * at once (so it isn't left in history, bookmarks or a shared screen). Nothing is used up until the
  * person presses the button: email scanners that open links can't spend it.
+ * Opened without a link (e.g. from "already in the pilot on another device?"), or when a link fails,
+ * it offers the form that emails a new one.
  */
 export function RestoreView() {
   const t = useTranslations("Restore");
@@ -32,7 +35,7 @@ export function RestoreView() {
   }, []);
 
   useEffect(() => {
-    if (phase !== "reading" && phase !== "ready" && phase !== "working") statusRef.current?.focus();
+    if (phase !== "reading" && phase !== "ready" && phase !== "working" && phase !== "noLink") statusRef.current?.focus();
   }, [phase]);
 
   const confirm = async () => {
@@ -65,14 +68,22 @@ export function RestoreView() {
         </>
       )}
 
-      {phase !== "reading" && phase !== "ready" && phase !== "working" && (
+      {phase === "done" && (
         <div ref={statusRef} tabIndex={-1} role="status" className="space-y-4 focus:outline-none">
-          <p className="leading-relaxed">{t(phase)}</p>
-          <Link href="/profile" className={buttonClass(phase === "done" ? "primary" : "secondary")}>
-            {t(phase === "done" ? "toProfile" : "newLink")}
+          <p className="leading-relaxed">{t("done")}</p>
+          <Link href="/profile" className={buttonClass("primary")}>
+            {t("toProfile")}
           </Link>
         </div>
       )}
+
+      {(phase === "invalidLink" || phase === "rateLimited" || phase === "error") && (
+        <div ref={statusRef} tabIndex={-1} role="status" className="focus:outline-none">
+          <p className="leading-relaxed">{t(phase)}</p>
+        </div>
+      )}
+
+      {(phase === "noLink" || phase === "invalidLink" || phase === "rateLimited" || phase === "error") && <RestoreRequest heading="h2" />}
     </section>
   );
 }

@@ -2,12 +2,15 @@ import { NextResponse } from "next/server";
 import { getPilotStore } from "@/services/pilot/server/store";
 import { clientKey, isAdminRequest } from "@/services/pilot/server/auth";
 import { exportLimiter } from "@/services/pilot/server/limits";
-import { FEEDBACK_COLUMNS, SESSION_COLUMNS, feedbackRows, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
+import { recordAdminRead } from "@/services/pilot/server/adminLog";
+import { ADVISOR_COLUMNS, FEEDBACK_COLUMNS, SESSION_COLUMNS, advisorRows, feedbackRows, sessionRows, summary, toCsv } from "@/services/pilot/server/export";
 
 /**
  * Admin export (admin session required):
- * - `?format=json`: every table, feedback included, plus a summary;
- * - `?format=csv`: one row per session; `?format=csv&dataset=feedback`: one row per feedback submission.
+ * - `?format=json`: every table, feedback and saved advisor conversations included, plus a summary;
+ * - `?format=csv`: one row per session; `&dataset=feedback`: one row per feedback submission;
+ *   `&dataset=advisor`: one row per saved advisor message.
+ * Every export is logged in admin_reads (kind and row count only, never the content).
  */
 export async function GET(request: Request) {
   const noStore = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
@@ -16,21 +19,25 @@ export async function GET(request: Request) {
   const store = await getPilotStore();
   if (!store) return NextResponse.json({ ok: false, reason: "unavailable" }, { status: 503, headers: noStore });
 
-  const format = new URL(request.url).searchParams.get("format") === "json" ? "json" : "csv";
+  const params = new URL(request.url).searchParams;
+  const format = params.get("format") === "json" ? "json" : "csv";
   const data = await store.exportData();
   const stamp = new Date().toISOString().slice(0, 10);
   if (format === "json") {
+    await recordAdminRead(store, { action: "export", detail: "json:all", rowCount: data.participants.length });
     const body = JSON.stringify({ exportedAt: new Date().toISOString(), summary: summary(data, await store.deletionCount()), ...data }, null, 2);
     return new NextResponse(body, {
       headers: { ...noStore, "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-${stamp}.json"` },
     });
   }
-  if (new URL(request.url).searchParams.get("dataset") === "feedback") {
-    return new NextResponse(toCsv(feedbackRows(data), FEEDBACK_COLUMNS), {
-      headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-feedback-${stamp}.csv"` },
+  const dataset = params.get("dataset");
+  const csv = async (name: "sessions" | "feedback" | "advisor", rows: Record<string, unknown>[], columns: readonly string[]) => {
+    await recordAdminRead(store, { action: "export", detail: `csv:${name}`, rowCount: rows.length });
+    return new NextResponse(toCsv(rows, columns), {
+      headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-${name}-${stamp}.csv"` },
     });
-  }
-  return new NextResponse(toCsv(sessionRows(data), SESSION_COLUMNS), {
-    headers: { ...noStore, "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="pilot-sessions-${stamp}.csv"` },
-  });
+  };
+  if (dataset === "feedback") return csv("feedback", feedbackRows(data), FEEDBACK_COLUMNS);
+  if (dataset === "advisor") return csv("advisor", advisorRows(data), ADVISOR_COLUMNS);
+  return csv("sessions", sessionRows(data), SESSION_COLUMNS);
 }

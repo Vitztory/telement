@@ -18,7 +18,7 @@ const MESSAGE: Record<Outcome, string> = {
  * "In the pilot on another device?": asks for a link by email. The answer never says whether the address
  * is on file (the server answers the same either way). The address isn't kept in this browser.
  */
-export function RestoreRequest() {
+export function RestoreRequest({ heading: Heading = "h4" }: { heading?: "h2" | "h4" }) {
   const t = useTranslations("Pilot");
   const locale = useLocale();
   const id = useId();
@@ -39,9 +39,9 @@ export function RestoreRequest() {
 
   return (
     <form onSubmit={submit} noValidate aria-labelledby={`${id}-title`} className="space-y-3 rounded-xl bg-sunken/60 p-4">
-      <h4 id={`${id}-title`} className="text-sm font-bold">
+      <Heading id={`${id}-title`} className="text-sm font-bold">
         {t("restoreTitle")}
-      </h4>
+      </Heading>
       <p className="text-sm leading-relaxed text-ink-soft">{t("restoreBody")}</p>
       <div className="flex flex-wrap items-end gap-2">
         <label className="min-w-0 flex-1 basis-56">
