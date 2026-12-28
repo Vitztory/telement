@@ -313,16 +313,24 @@ export class PilotStore {
     });
   }
 
-  async exportData() {
-    const [ps, ss, es, xs, fb, cs, ms] = await Promise.all([
-      this.db.select().from(participants).orderBy(asc(participants.createdAt)),
-      this.db.select().from(sessions).orderBy(asc(sessions.createdAt)),
-      this.db.select().from(journeyEvents).orderBy(asc(journeyEvents.id)),
-      this.db.select().from(experiments).orderBy(asc(experiments.startedAt)),
-      this.db.select().from(pilotFeedback).orderBy(asc(pilotFeedback.createdAt)),
-      this.db.select().from(advisorConversations).orderBy(asc(advisorConversations.createdAt)),
-      this.db.select().from(advisorMessages).orderBy(asc(advisorMessages.id)),
-    ]);
+  /**
+   * Everything the admin pages and exports show. One query after another, not all at once: seven queries on a pool of
+   * five made postgres.js pipeline the extra ones onto busy connections, and Supabase's transaction pooler (Supavisor)
+   * doesn't reliably answer pipelined queries, so the dashboard waited forever. `onTable` reports which table is being
+   * read, so a slow or locked table can be named.
+   */
+  async exportData(onTable?: (table: string) => void) {
+    const read = async <T,>(table: string, query: () => Promise<T>): Promise<T> => {
+      onTable?.(table);
+      return query();
+    };
+    const ps = await read("participants", () => this.db.select().from(participants).orderBy(asc(participants.createdAt)));
+    const ss = await read("sessions", () => this.db.select().from(sessions).orderBy(asc(sessions.createdAt)));
+    const es = await read("journey_events", () => this.db.select().from(journeyEvents).orderBy(asc(journeyEvents.id)));
+    const xs = await read("experiments", () => this.db.select().from(experiments).orderBy(asc(experiments.startedAt)));
+    const fb = await read("pilot_feedback", () => this.db.select().from(pilotFeedback).orderBy(asc(pilotFeedback.createdAt)));
+    const cs = await read("advisor_conversations", () => this.db.select().from(advisorConversations).orderBy(asc(advisorConversations.createdAt)));
+    const ms = await read("advisor_messages", () => this.db.select().from(advisorMessages).orderBy(asc(advisorMessages.id)));
     // Never export the cookie token hash.
     const participantsOut = ps.map((p) => {
       const copy: Partial<Participant> = { ...p };

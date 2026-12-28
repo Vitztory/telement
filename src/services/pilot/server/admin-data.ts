@@ -11,7 +11,7 @@ export const ADMIN_DATA_TIMEOUT_MS = 12_000;
 type ExportData = Awaited<ReturnType<PilotStore["exportData"]>>;
 export type AdminData =
   | { ok: true; data: ExportData; deletions: number }
-  | { ok: false; step: "exportData" | "deletionCount"; reason: string };
+  | { ok: false; step: string; reason: string };
 
 class StepTimeout extends Error {}
 
@@ -37,20 +37,31 @@ function reasonOf(e: unknown): string {
 export async function loadAdminData(store: PilotStore, opts: { timeoutMs?: number; withDeletions?: boolean } = {}): Promise<AdminData> {
   const ms = opts.timeoutMs ?? ADMIN_DATA_TIMEOUT_MS;
   const t0 = Date.now();
-  let step: "exportData" | "deletionCount" = "exportData";
+  // The step being waited on: "exportData: <table>" while reading tables, then "deletionCount".
+  let step = "exportData";
+  const tableTimes: string[] = [];
+  let tableStart = t0;
+  let table = "";
+  const onTable = (next: string) => {
+    if (table) tableTimes.push(`${table} ${Date.now() - tableStart} ms`);
+    table = next;
+    tableStart = Date.now();
+    step = `exportData: ${next}`;
+  };
   try {
-    const data = await within(store.exportData(), ms);
+    const data = await within(store.exportData(onTable), ms);
+    if (table) tableTimes.push(`${table} ${Date.now() - tableStart} ms`);
     const t1 = Date.now();
     let deletions = 0;
     if (opts.withDeletions !== false) {
       step = "deletionCount";
       deletions = await within(store.deletionCount(), ms);
     }
-    console.log(`[admin] data loaded: exportData ${t1 - t0} ms, deletionCount ${Date.now() - t1} ms`);
+    console.log(`[admin] data loaded: exportData ${t1 - t0} ms (${tableTimes.join(", ")}), deletionCount ${Date.now() - t1} ms`);
     return { ok: true, data, deletions };
   } catch (e) {
     const reason = reasonOf(e);
-    console.error(`[admin] data failed at ${step} after ${Date.now() - t0} ms: ${reason}`);
+    console.error(`[admin] data failed at ${step} after ${Date.now() - t0} ms (done: ${tableTimes.join(", ") || "none"}): ${reason}`);
     return { ok: false, step, reason };
   }
 }

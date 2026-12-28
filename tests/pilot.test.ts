@@ -376,6 +376,16 @@ describe("admin: sign-in and export", () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
     const stalled = { exportData: () => new Promise(() => {}), deletionCount: async () => 0 } as unknown as PilotStore;
     expect(await loadAdminData(stalled, { timeoutMs: 30 })).toEqual({ ok: false, step: "exportData", reason: "no answer from the database after 0 s" });
+    // A table that never answers (e.g. locked) is named, after the ones that did.
+    const lockedEvents = {
+      exportData: async (onTable: (t: string) => void) => {
+        onTable("participants");
+        onTable("sessions");
+        onTable("journey_events");
+        await new Promise(() => {});
+      },
+    } as unknown as PilotStore;
+    expect(await loadAdminData(lockedEvents, { timeoutMs: 30 })).toMatchObject({ ok: false, step: "exportData: journey_events" });
     const missing = {
       exportData: async () => {
         throw Object.assign(new Error("Failed query: select ... from advisor_conversations"), { cause: new Error('relation "advisor_conversations" does not exist') });
@@ -390,8 +400,33 @@ describe("admin: sign-in and export", () => {
     quiet.mockRestore();
     const quietLog = vi.spyOn(console, "log").mockImplementation(() => {});
     const ok = await loadAdminData(store);
+    expect(quietLog.mock.calls.at(-1)?.[0]).toMatch(/participants \d+ ms, sessions \d+ ms, journey_events \d+ ms, experiments \d+ ms, pilot_feedback \d+ ms, advisor_conversations \d+ ms, advisor_messages \d+ ms/);
     quietLog.mockRestore();
     expect(ok.ok && ok.deletions).toBe(0);
+  });
+
+  it("export reads one table at a time, never several queries at once", async () => {
+    // A stand-in database that counts queries in flight: the Supabase pooler mustn't get pipelined queries.
+    let active = 0;
+    let peak = 0;
+    const tables: string[] = [];
+    const fakeDb = {
+      select: () => ({
+        from: (table: unknown) => ({
+          orderBy: async () => {
+            tables.push(String((table as Record<symbol, string>)[Symbol.for("drizzle:Name")]));
+            peak = Math.max(peak, ++active);
+            await new Promise((r) => setTimeout(r, 5));
+            active--;
+            return [];
+          },
+        }),
+      }),
+    };
+    const data = await new PilotStore(fakeDb as unknown as PilotDb).exportData();
+    expect(Object.keys(data)).toHaveLength(7);
+    expect(peak).toBe(1);
+    expect(tables).toEqual(["participants", "sessions", "journey_events", "experiments", "pilot_feedback", "advisor_conversations", "advisor_messages"]);
   });
 
   it("rejects wrong passwords and rate-limits guessing", async () => {
